@@ -89,7 +89,7 @@ export function Frame({ children }: { children: ReactNode }) {
         </header>
 
         <main id="vaerktoej" className="flex-1 pb-16 pt-6 sm:pt-10">
-          <h1 className="text-balance text-[2.25rem] font-bold leading-[1.1] tracking-[-0.02em] text-ink sm:text-[3rem]">
+          <h1 className="text-balance text-[clamp(1.5rem,7.5vw,2.25rem)] font-bold break-words hyphens-auto leading-[1.1] tracking-[-0.02em] text-ink sm:text-[3rem]">
             {config.titel}
           </h1>
           {config.beskrivelse ? (
