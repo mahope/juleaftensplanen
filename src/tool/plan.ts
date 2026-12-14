@@ -177,7 +177,7 @@ export function buildPlan(input: { dishes: Dish[]; eatAtMin: number; guests?: Gu
       tasks.push({ ...base, id: `${dish.id}:cook`, kind: 'cook', startMin: p.cookStart, endMin: p.cookEnd, ovenTempC: dish.ovenTempC });
     }
     if (dish.restMin > 0) {
-      tasks.push({ ...base, id: `${dish.id}:rest`, kind: 'rest', startMin: p.cookEnd, endMin: p.idealEnd + dish.restMin, ovenTempC: null });
+      tasks.push({ ...base, id: `${dish.id}:rest`, kind: 'rest', startMin: p.cookEnd, endMin: p.cookEnd + dish.restMin, ovenTempC: null });
     }
   }
   tasks.sort((a, b) => a.startMin - b.startMin || a.endMin - b.endMin);
@@ -192,7 +192,8 @@ export function buildPlan(input: { dishes: Dish[]; eatAtMin: number; guests?: Gu
     let best = -1;
     let bestCount = hostCount;
     guests.forEach((g, i) => {
-      if (g.arrivalMin > t.startMin) return;
+      // Ugyldig ankomst (NaN) gør aldrig gæsten til kandidat.
+      if (!(g.arrivalMin <= t.startMin)) return;
       const c = counts[i] as number;
       if (c < bestCount) {
         best = i;

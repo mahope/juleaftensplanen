@@ -93,7 +93,8 @@ export function parseState(raw: string | null): AppState {
     .slice(0, MAX_ITEMS);
   const people = typeof v.people === 'number' && Number.isInteger(v.people) && v.people >= 1 && v.people <= 50 ? v.people : DEFAULT_STATE.people;
   return {
-    selected: [...new Set(arr(v.selected).filter(isStr))],
+    // Kun valg, der peger på en kendt ret; en kasseret egen ret efterlader intet hængende valg.
+    selected: [...new Set(arr(v.selected).filter(isStr))].filter((id) => DISHES.some((d) => d.id === id) || custom.some((d) => d.id === id)),
     custom,
     eatAt: isTime(v.eatAt) ? v.eatAt : DEFAULT_STATE.eatAt,
     guests,
