@@ -2,6 +2,8 @@
 import { DISHES, MAX_MIN, MAX_NAME, isValidOvenTemp, parseTime, type Dish } from './plan';
 
 export const STORAGE_KEY = 'juleaftensplanen:v1';
+/** Højst så mange egne retter og gæster; UI'en håndhæver samme grænse, så intet tabes ved genindlæsning. */
+export const MAX_ITEMS = 100;
 
 export interface StoredGuest {
   id: string;
@@ -42,10 +44,12 @@ const isTime = (v: unknown): v is string => {
 
 function toDish(v: unknown): Dish | null {
   if (!isObj(v)) return null;
-  const { id, name, prepMin, cookMin, restMin, ovenTempC } = v;
+  const { id, name, prepMin, cookMin, ovenTempC } = v;
+  // restMin er 0 som standard (SPEC), så en gemt ret uden hviletid ikke kasseres.
+  const restMin = v.restMin === undefined ? 0 : v.restMin;
   if (!isStr(id) || id.length === 0 || id.length > 100) return null;
   if (!isStr(name) || name.trim().length === 0 || name.length > MAX_NAME) return null;
-  if (!isMin(prepMin) || !isMin(cookMin) || !isMin(restMin)) return null;
+  if (!isMin(prepMin) || !isMin(cookMin) || !isMin(restMin) || prepMin + cookMin === 0) return null;
   if (ovenTempC !== null && !(typeof ovenTempC === 'number' && isValidOvenTemp(ovenTempC))) return null;
   return { id, name, prepMin, cookMin, restMin, ovenTempC };
 }
@@ -70,7 +74,7 @@ export function parseState(raw: string | null): AppState {
   const custom = arr(v.custom)
     .map(toDish)
     .filter((d): d is Dish => d !== null && !usedIds.has(d.id) && (usedIds.add(d.id), true))
-    .slice(0, 100);
+    .slice(0, MAX_ITEMS);
   const guestIds = new Set<string>();
   const guestNames = new Set<string>();
   const guests = arr(v.guests)
@@ -86,7 +90,7 @@ export function parseState(raw: string | null): AppState {
       return true;
     })
     .map((g) => ({ id: g.id, name: g.name, arrival: g.arrival }))
-    .slice(0, 100);
+    .slice(0, MAX_ITEMS);
   const people = typeof v.people === 'number' && Number.isInteger(v.people) && v.people >= 1 && v.people <= 50 ? v.people : DEFAULT_STATE.people;
   return {
     selected: [...new Set(arr(v.selected).filter(isStr))],

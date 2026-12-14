@@ -19,7 +19,7 @@ import {
   type Dish,
   type Task,
 } from './plan';
-import { DEFAULT_STATE, guestKey, loadState, saveState, type AppState } from './storage';
+import { DEFAULT_STATE, MAX_ITEMS, guestKey, loadState, saveState, type AppState } from './storage';
 import { text, type Text } from './text';
 import './tool.css';
 
@@ -58,8 +58,14 @@ function Section({ title, hint, children, testId, id }: { title: string; hint?: 
   );
 }
 
+/** Antal dage før juleaften, et minuttal ligger (0 for juleaften). */
+function daysBefore(min: number): number {
+  return min < 0 ? Math.ceil(-min / 1440) : 0;
+}
+
 function timeLabel(min: number, s: Text): string {
-  return min < 0 ? `${formatTime(min)} (${s.dayBefore})` : formatTime(min);
+  const d = daysBefore(min);
+  return d > 0 ? `${formatTime(min)} (${s.daysBefore(d)})` : formatTime(min);
 }
 
 function taskTitle(t: Task, s: Text): string {
@@ -215,7 +221,7 @@ function Catalog({ s, state, update, people }: { s: Text; state: AppState; updat
   );
 }
 
-type DishError = 'errName' | 'errMinutes' | 'errZero' | 'errTemp';
+type DishError = 'errName' | 'errMinutes' | 'errZero' | 'errTemp' | 'errTooMany';
 
 function CustomDish({ s, state, update }: { s: Text; state: AppState; update: Update }) {
   const id = useId();
@@ -229,6 +235,7 @@ function CustomDish({ s, state, update }: { s: Text; state: AppState; update: Up
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (state.custom.length >= MAX_ITEMS) return setError('errTooMany');
     const n = name.trim();
     if (n.length === 0 || n.length > MAX_NAME) return setError('errName');
     const nums = [prep, cook, rest].map((v) => (v.trim() === '' ? NaN : Number(v)));
@@ -346,10 +353,11 @@ function Guests({ s, state, update, tasks }: { s: Text; state: AppState; update:
   const id = useId();
   const [name, setName] = useState('');
   const [arrival, setArrival] = useState('15:00');
-  const [error, setError] = useState<'errGuestName' | 'errGuestDup' | 'errArrival' | null>(null);
+  const [error, setError] = useState<'errGuestName' | 'errGuestDup' | 'errArrival' | 'errTooMany' | null>(null);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (state.guests.length >= MAX_ITEMS) return setError('errTooMany');
     const n = name.trim();
     if (n.length === 0 || n.length > MAX_NAME) return setError('errGuestName');
     if (state.guests.some((g) => guestKey(g.name) === guestKey(n))) return setError('errGuestDup');
@@ -487,7 +495,7 @@ function Schedule({
                 >
                   <span className="font-semibold tabular-nums">
                     {formatTime(t.startMin)}–{formatTime(t.endMin)}
-                    {t.startMin < 0 ? <span className="block text-xs font-normal text-muted">{s.dayBefore}</span> : null}
+                    {daysBefore(t.startMin) > 0 ? <span className="block text-xs font-normal text-muted">{s.daysBefore(daysBefore(t.startMin))}</span> : null}
                   </span>
                   <span className="min-w-0 break-words">
                     {taskTitle(t, s)}
