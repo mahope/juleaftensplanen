@@ -80,7 +80,7 @@ export function parseState(raw: string | null): AppState {
   const guests = arr(v.guests)
     .filter(
       (g): g is StoredGuest =>
-        isObj(g) && isStr(g.id) && isStr(g.name) && g.name.trim().length > 0 && g.name.length <= MAX_NAME && isTime(g.arrival),
+        isObj(g) && isStr(g.id) && g.id.length > 0 && g.id.length <= 100 && isStr(g.name) && g.name.trim().length > 0 && g.name.length <= MAX_NAME && isTime(g.arrival),
     )
     .filter((g) => {
       const key = guestKey(g.name);

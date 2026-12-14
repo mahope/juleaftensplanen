@@ -495,7 +495,12 @@ function Schedule({
                 >
                   <span className="font-semibold tabular-nums">
                     {formatTime(t.startMin)}–{formatTime(t.endMin)}
-                    {daysBefore(t.startMin) > 0 ? <span className="block text-xs font-normal text-muted">{s.daysBefore(daysBefore(t.startMin))}</span> : null}
+                    {daysBefore(t.startMin) > 0 ? (
+                      <span className="block text-xs font-normal text-muted">
+                        {s.daysBefore(daysBefore(t.startMin))}
+                        {daysBefore(t.endMin) !== daysBefore(t.startMin) ? ` – ${formatTime(t.endMin)}${daysBefore(t.endMin) > 0 ? ` ${s.daysBefore(daysBefore(t.endMin))}` : ''}` : ''}
+                      </span>
+                    ) : null}
                   </span>
                   <span className="min-w-0 break-words">
                     {taskTitle(t, s)}

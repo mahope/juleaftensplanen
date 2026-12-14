@@ -136,28 +136,29 @@ export function buildPlan(input: { dishes: Dish[]; eatAtMin: number; guests?: Gu
   const placed: Placed[] = [];
   const moves: Move[] = [];
   for (const p of oven) {
-    let firstBlocker: Placed | null = null;
+    let blocker: Placed | null = null;
     for (;;) {
       const clashes = placed.filter(
         (q) => q.dish.ovenTempC !== p.dish.ovenTempC && p.cookStart < q.cookEnd && q.cookStart < p.cookEnd,
       );
       if (clashes.length === 0) break;
       const earliest = clashes.reduce((a, b) => (b.cookStart < a.cookStart ? b : a));
-      firstBlocker ??= earliest;
+      // Forklaringen nævner den ret, der til sidst bestemmer placeringen.
+      blocker = earliest;
       p.cookEnd = earliest.cookStart;
       p.cookStart = p.cookEnd - p.cookMin;
     }
     placed.push(p);
-    if (firstBlocker) {
+    if (blocker) {
       const shiftMin = p.idealEnd - p.cookEnd;
       const temp = p.dish.ovenTempC as number;
-      const otherTemp = firstBlocker.dish.ovenTempC as number;
+      const otherTemp = blocker.dish.ovenTempC as number;
       moves.push({
         dishId: p.dish.id,
         dishName: p.dish.name,
         shiftMin,
-        reason: moveReason(p.dish.name, shiftMin, firstBlocker.dish.name, otherTemp, temp),
-        otherDishName: firstBlocker.dish.name,
+        reason: moveReason(p.dish.name, shiftMin, blocker.dish.name, otherTemp, temp),
+        otherDishName: blocker.dish.name,
         otherTempC: otherTemp,
         tempC: temp,
       });
@@ -176,7 +177,7 @@ export function buildPlan(input: { dishes: Dish[]; eatAtMin: number; guests?: Gu
       tasks.push({ ...base, id: `${dish.id}:cook`, kind: 'cook', startMin: p.cookStart, endMin: p.cookEnd, ovenTempC: dish.ovenTempC });
     }
     if (dish.restMin > 0) {
-      tasks.push({ ...base, id: `${dish.id}:rest`, kind: 'rest', startMin: p.cookEnd, endMin: p.cookEnd + dish.restMin, ovenTempC: null });
+      tasks.push({ ...base, id: `${dish.id}:rest`, kind: 'rest', startMin: p.cookEnd, endMin: p.idealEnd + dish.restMin, ovenTempC: null });
     }
   }
   tasks.sort((a, b) => a.startMin - b.startMin || a.endMin - b.endMin);
