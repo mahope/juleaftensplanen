@@ -1,62 +1,50 @@
-# Ship by Mornings værktøjsskabelon
+# Juleaftensplanen
 
-Udgangspunktet for alle klasse A-værktøjer: Vite, React 19, TypeScript strict og Tailwind v4, bygget til en statisk side på Cloudflare Pages. Orchestratoren kopierer skabelonen til nattens repo, skriver `shipbymorning.json` og giver den til builderne.
+Tidsplan for køkkenet juleaften. Vælg retter fra et indbygget katalog (eller skriv dine egne), sig hvornår I vil spise, og værktøjet regner baglæns, så alt er klar samtidig, og ovnen aldrig er booket til to forskellige temperaturer på én gang. Gæster med ankomsttid får fordelt opgaver, kun hvis de er kommet. Alt kører i browseren ud fra indbyggede data og regler.
 
-## Hvad builderne må ændre
+Bygget af Ship by Morning, en AI-fabrik. Koden er lavet af AI; se `SHIPBYMORNING.md`. [English version](README.en.md).
 
-- `src/tool/**`: selve værktøjet. Eksporten `Tool` skal blive, og `useLang()` fra `src/shipbymorning/Frame` giver UI-sproget.
-- `tests/e2e/**` (undtagen `tests/e2e/skabelon.spec.ts`) og `tests/unit/**`, `src/**/*.test.ts`: egne tests.
-- Nye afhængigheder kun efter lockfil-gatens regler (over 90 dage gammel, over 10.000 downloads om ugen, kendt licens, ingen install-scripts).
+## Funktioner
 
-Alt andet er rammen og må ikke ændres: `src/shipbymorning/**`, `.github/**`, `tests/visuel/**` (med baselines), `playwright.visuel.config.ts`, `scripts/visuel.sh`, `shipbymorning.json`, `public/_headers`, `index.html`, `src/main.tsx`, `tests/e2e/skabelon.spec.ts`, `vite.config.ts`, `.npmrc`, `pnpm-workspace.yaml`, `LICENSE` og `tests/acceptance/**` (hash-låst efter F2). Gates (`static`, `lockfile`, `e2e`) dumper, hvis rammen mangler eller er svækket. e2e-gaten tjekker selv i den viste side, at rammen er synlig, uanset projektets egne tests.
+- **Katalog** med 19 danske retter (and, flæskesteg, kalkun, brunede kartofler, rødkål, risalamande m.fl.) med forberedelse, tilberedning, hviletid og ovntemperatur.
+- **Egne retter** med forberedelsestid, tilberedningstid, hviletid og eventuel ovntemperatur (50–300 °C). Ugyldigt input afvises.
+- **Baglæns tidsplan** med klokkeslæt fra spisetidspunktet.
+- **Ovnkonflikter:** to ovnretter må overlappe ved samme temperatur, men ikke ved forskellig. Den ret, der skal flyttes, bliver lagt tidligere, og en tekst forklarer hvad der er flyttet og hvorfor.
+- **Gæster** med ankomsttid. Opgaver (forberedelse og tilberedning) går til den, der har færrest, men aldrig til en gæst før ankomst. Værten er der hele dagen. Hvile er passiv og har ingen ansvarlig.
+- **Tjekliste** over ting, der ofte glemmes (hel mandel, is til risalamanden, batterier, affaldssække m.m.), der kan krydses af.
+- **Lokal lagring:** valg, egne retter, spisetid, gæster, afkrydsninger og antal personer gemmes i `localStorage` (nøgle `juleaftensplanen:v1`) og overlever en genindlæsning. Ødelagte data giver en ren start.
+- **Køkkenvisning** (T1) med "Nu" og "Næste" i stor tekst, opdateret hvert minut.
+- **Print og .ics** (T1): print tidsplanen på A4, eller hent `juleaften.ics` (genereret lokalt) til kalenderen.
+- **Antal personer** (T1): tilberedningstid for steg skaleres med `round(tid × √(personer / basisantal))`, og viste mængder ganges med `personer / basisantal`.
+- Dansk og engelsk, skiftes i rammen.
 
-## Rammen
+Påmindelser i browseren (T2, flag `notifications`) er ikke slået til i denne version.
 
-- **Header** med Ship by Morning og AI-mærket "Bygget af AI" (`data-shipbymorning-ai`).
-- **Skifteseddel** nederst (`data-shipbymorning-footer`): "Bygget af Ship by Morning, en AI-fabrik.", nattens dato, link til koden og til byggerapporten.
-- **Privatliv** (`data-shipbymorning-privacy`): ingen cookies, ingen analytics, ingen persondata. Alt bliver i browseren.
-- **Misbrugsknap** (`data-shipbymorning-report`): et `mailto:`-link til misbrugsadressen med værktøjets navn og side i emnet. Intet sendes fra siden selv.
-- **AI-genereret indhold**: pak output, der er lavet af en model, ind i `<AiGenerated>` fra `src/shipbymorning/Frame`, og sæt `aiIndhold: true`.
-- **Sprog**: dansk og engelsk efter `sprog` i `shipbymorning.json`. Sprogskiftet gemmes ikke (ingen lagring).
+## Privatliv
 
-## Sikkerhed
+Ingen konti, login, cookies eller analytics. Intet hentes efter første indlæsning, og der bruges ingen eksterne ressourcer, ingen AI og ingen genereret tekst. Brugerindhold vises kun som tekst, aldrig som HTML. Alt bliver i din browser.
 
-- CSP i `public/_headers` (Cloudflare Pages) og som `<meta>` i det byggede `index.html`: `default-src 'self'`, ingen inline scripts, `connect-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`, `frame-ancestors 'none'` og `require-trusted-types-for 'script'`. Vite inliner aldrig scripts eller assets (`assetsInlineLimit: 0`).
-- `.npmrc` og `pnpm-workspace.yaml` er genereret af `gates/src/npmrc.mjs`: install-scripts slået fra, versioner skal være mindst 7 døgn gamle, låst registry og ingen tillidsfald.
-- Kun systemfonte, så der ikke følger fontlicenser med.
+## Udvikling
 
-## Visuel regression
-
-`tests/visuel/ramme.spec.ts` sammenligner header med AI-mærket, skifteseddelen med privatliv foldet ud og misbrugsknappens fokus med låste baselines i `tests/visuel/baselines/`: desktop og mobil, lys og mørk (12 billeder). Testene kører kun i Playwrights officielle image, pinnet på digest, med `scripts/visuel.sh` lokalt og jobbet `skabelon-visuel` i fabrikkens CI. Så laves baselines og tjek med samme browser og fonte, og tolerancen kan være 0 pixels (ét ændret tegn i skifteseddelen fanges). Ændres rammen bevidst: `scripts/visuel.sh --update` og commit de nye billeder. Testen bygger rammen med en fast config (`vite.visuel.config.ts` og `tests/visuel/shipbymorning.visuel.json`) i stedet for nattens `shipbymorning.json`, så baselines ikke afhænger af nattens dato, sprog eller slug; klasse B har egne skifteseddel-baselines i `skabelon-b/tests/visuel/baselines/` (anden privatlivstekst), som overlayet lægger oven på. De opdateres ved en bevidst rammeændring: saml klasse B med `skabelon-b/scripts/saml.sh <tom-mappe>`, kør `pnpm install` og `scripts/visuel.sh --update` dér, og kopiér `skifteseddel-*.png` tilbage til `skabelon-b/tests/visuel/baselines/`. CI-jobbet `skabelon-b` kører dem og fejler ellers. Gatens e2e og `pnpm e2e` springer mappen over.
-
-## Signeret udgivelse
-
-`.github/workflows/release.yml` kører, når F7 tagger `v0.1.0`. Det bygger `dist` igen fra repoet og laver GitHub Artifact Attestations (Sigstore): build-provenance for `dist.tar` og hver fil i `dist/`, og en attestation af CycloneDX-SBOM'en fra `pnpm sbom --lockfile-only`. Buildet er deterministisk med samme lockfil og Node-version (to builds på samme maskine gav ens sha256 for alle filer 30/11), så en fil fra det live værktøj kan tjekkes med `gh attestation verify index.html -R <ejer>/<repo>`. Alle actions er pinnet på commit-SHA. Workflowet har to jobs: `build` kører `pnpm build` med kun `contents: read`, og `attest` har `id-token: write`, men kører ingen projektkode; det får checksummer og SBOM som job-output og signerer dem med `actions/attest` (red team R7), så builderens kode aldrig kan hente et OIDC-token. `src/shipbymorning/release.test.ts` holder workflowet stramt.
-
-## Design
-
-Farverne er dug om morgenen (lys baggrund), nattehimmel (tekst og mørk tilstand) og natriumlampe (AI-mærket). Lampen bruges kun som fyld bag mørk tekst. Tokens står i `tokens.json` i W3C DTCG-formatet (Design Tokens Format Module 2025.10): farver i OKLCH for lys og mørk, skriftlisten og de farvepar, der skal have mindst 4,5:1 i kontrast. `src/index.css` bruger dem som CSS-variabler og følger `prefers-color-scheme`. `src/shipbymorning/tokens.test.ts` fejler, hvis CSS'en og tokens ikke er ens, eller hvis et par falder under 4,5:1. Ændrer du en farve, så ret den begge steder. Skifteseddelen har en perforeret overkant, som en afrevet seddel fra nattevagten.
-
-## Kommandoer
+Kræver Node 24 eller nyere og pnpm.
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm dev          # udviklingsserver (uden meta-CSP, fordi Vite bruger inline scripts i dev)
-pnpm build        # typecheck og build til dist/
-pnpm test         # Vitest
-pnpm e2e          # Playwright lokalt mod vite preview
-node ../gates/bin/sbm-gate.mjs all --dir .   # alle gates
+pnpm dev        # udviklingsserver
+pnpm build      # typecheck og build til dist/
+pnpm test       # Vitest
+pnpm e2e        # Playwright mod vite preview
 ```
 
-## shipbymorning.json
+## Opbygning
 
-| Felt | Indhold |
-|---|---|
-| `slug` | underdomæne og repo-navn |
-| `titel`, `beskrivelse` | overskrift og én linje under den |
-| `sprog` | `["da"]`, `["en"]` eller begge; første er standard |
-| `nat` | nattens dato, `ÅÅÅÅ-MM-DD` |
-| `repoUrl`, `rapportUrl` | https-links til koden og byggerapporten |
-| `misbrugEmail` | adressen, misbrugsknappen skriver til |
-| `aiIndhold` | om værktøjet viser AI-genereret indhold |
-| `routes` | sider, gates tager skærmbilleder af og kører axe på |
+- `src/tool/plan.ts`: ren planlogik (baglæns tider, ovnkonflikter, fordeling til gæster), uden React og DOM.
+- `src/tool/dishes.ts`: katalog og tjekliste. `src/tool/ics.ts`: kalenderfil. `src/tool/storage.ts`: lagring. `src/tool/flags.ts`: feature-flags.
+- `src/tool/Tool.tsx`: brugerfladen.
+- `src/shipbymorning/**`: rammen (header, skifteseddel, privatliv, misbrugsknap) fra Ship by Mornings skabelon.
+- `SPEC.md`: specifikation og kriterier. `tests/acceptance/`: acceptancetests.
+- Stak: Vite, React 19, TypeScript strict og Tailwind v4. Bygges til en statisk side.
+
+## Licens
+
+Apache-2.0, se `LICENSE`.
