@@ -111,6 +111,9 @@ type Update = (fn: (prev: AppState) => AppState) => void;
 
 function Basics({ s, state, update }: { s: Text; state: AppState; update: Update }) {
   const id = useId();
+  // Feltet har sit eget kladde-tal, så brugeren kan rydde det og skrive et nyt tal uden at det springer tilbage.
+  const [eatDraft, setEatDraft] = useState(state.eatAt);
+  const [peopleDraft, setPeopleDraft] = useState(String(state.people));
   return (
     <Section title={s.basics}>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -121,12 +124,14 @@ function Basics({ s, state, update }: { s: Text; state: AppState; update: Update
           <input
             id={`${id}-eat`}
             type="time"
-            value={state.eatAt}
+            value={eatDraft}
             onChange={(e) => {
               const v = e.target.value;
-              // Et tomt eller ufærdigt felt gemmes ikke; planen og feltet skal vise samme tid.
+              setEatDraft(v);
+              // Et tomt eller ufærdigt felt gemmes ikke; ved blur viser feltet igen den tid, planen bruger.
               if (safeParse(v, -1) >= 0) update((p) => ({ ...p, eatAt: v }));
             }}
+            onBlur={() => setEatDraft(state.eatAt)}
             className={inputCls}
           />
         </div>
@@ -141,12 +146,15 @@ function Basics({ s, state, update }: { s: Text; state: AppState; update: Update
               min={1}
               max={50}
               step={1}
-              value={state.people}
+              value={peopleDraft}
               aria-describedby={`${id}-people-hint`}
               onChange={(e) => {
-                const n = Number(e.target.value);
+                const v = e.target.value;
+                setPeopleDraft(v);
+                const n = v.trim() === '' ? NaN : Number(v);
                 if (Number.isInteger(n) && n >= 1 && n <= 50) update((p) => ({ ...p, people: n }));
               }}
+              onBlur={() => setPeopleDraft(String(state.people))}
               className={inputCls}
             />
             <p id={`${id}-people-hint`} className="mt-1 text-sm text-muted">
