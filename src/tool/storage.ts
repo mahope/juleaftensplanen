@@ -1,0 +1,96 @@
+// Lokal lagring under én nøgle. Ødelagte data giver en frisk start uden fejl.
+import { MAX_MIN, MAX_NAME, isValidOvenTemp, parseTime, type Dish } from './plan';
+
+export const STORAGE_KEY = 'juleaftensplanen:v1';
+
+export interface StoredGuest {
+  id: string;
+  name: string;
+  arrival: string; // 'HH:MM'
+}
+
+export interface AppState {
+  selected: string[];
+  custom: Dish[];
+  eatAt: string; // 'HH:MM'
+  guests: StoredGuest[];
+  checked: string[];
+  people: number;
+}
+
+export const DEFAULT_STATE: AppState = {
+  selected: [],
+  custom: [],
+  eatAt: '18:00',
+  guests: [],
+  checked: [],
+  people: 6,
+};
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isStr = (v: unknown): v is string => typeof v === 'string';
+const isMin = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= MAX_MIN;
+const isTime = (v: unknown): v is string => {
+  if (!isStr(v)) return false;
+  try {
+    parseTime(v);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+function toDish(v: unknown): Dish | null {
+  if (!isObj(v)) return null;
+  const { id, name, prepMin, cookMin, restMin, ovenTempC } = v;
+  if (!isStr(id) || id.length === 0 || id.length > 100) return null;
+  if (!isStr(name) || name.trim().length === 0 || name.length > MAX_NAME) return null;
+  if (!isMin(prepMin) || !isMin(cookMin) || !isMin(restMin)) return null;
+  if (ovenTempC !== null && !(typeof ovenTempC === 'number' && isValidOvenTemp(ovenTempC))) return null;
+  return { id, name, prepMin, cookMin, restMin, ovenTempC };
+}
+
+export function parseState(raw: string | null): AppState {
+  if (raw === null) return DEFAULT_STATE;
+  let v: unknown;
+  try {
+    v = JSON.parse(raw);
+  } catch {
+    return DEFAULT_STATE;
+  }
+  if (!isObj(v)) return DEFAULT_STATE;
+  const arr = (x: unknown): unknown[] => (Array.isArray(x) ? x : []);
+  const custom = arr(v.custom).map(toDish).filter((d): d is Dish => d !== null).slice(0, 100);
+  const guests = arr(v.guests)
+    .filter(
+      (g): g is StoredGuest =>
+        isObj(g) && isStr(g.id) && isStr(g.name) && g.name.trim().length > 0 && g.name.length <= MAX_NAME && isTime(g.arrival),
+    )
+    .map((g) => ({ id: g.id, name: g.name, arrival: g.arrival }))
+    .slice(0, 100);
+  const people = typeof v.people === 'number' && Number.isInteger(v.people) && v.people >= 1 && v.people <= 50 ? v.people : DEFAULT_STATE.people;
+  return {
+    selected: [...new Set(arr(v.selected).filter(isStr))],
+    custom,
+    eatAt: isTime(v.eatAt) ? v.eatAt : DEFAULT_STATE.eatAt,
+    guests,
+    checked: [...new Set(arr(v.checked).filter(isStr))],
+    people,
+  };
+}
+
+export function loadState(storage: Pick<Storage, 'getItem'> | undefined): AppState {
+  try {
+    return parseState(storage?.getItem(STORAGE_KEY) ?? null);
+  } catch {
+    return DEFAULT_STATE;
+  }
+}
+
+export function saveState(storage: Pick<Storage, 'setItem'> | undefined, s: AppState): void {
+  try {
+    storage?.setItem(STORAGE_KEY, JSON.stringify(s));
+  } catch {
+    // Fuld eller blokeret lagring: planen virker stadig, den bliver bare ikke gemt.
+  }
+}

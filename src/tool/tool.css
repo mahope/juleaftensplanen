@@ -1,0 +1,51 @@
+/* T1-2: print kun tidsplanen på A4, uden ramme og formularer. */
+@media print {
+  @page {
+    size: A4;
+    margin: 15mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  [data-print-area],
+  [data-print-area] * {
+    visibility: visible;
+    color: #000 !important;
+  }
+
+  [data-print-area] {
+    position: absolute;
+    inset: 0 0 auto 0;
+    width: 100%;
+    font-size: 11pt;
+  }
+
+  [data-print-area] .print-only {
+    display: block !important;
+    margin-bottom: 8mm;
+  }
+
+  [data-print-area] li {
+    break-inside: avoid;
+  }
+
+  header,
+  footer,
+  h1,
+  main > p,
+  main section:not(#tidsplan-sektion) {
+    display: none !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}
