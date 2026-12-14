@@ -514,15 +514,22 @@ function Schedule({
 function nowMinutes(d: Date): number {
   const m = d.getHours() * 60 + d.getMinutes();
   // Den 23. december tæller som dagen før juleaften, og natten til den 25. som efter spisning.
+  // Andre dage ligger uden for planen: før den 23. december er alt endnu ikke startet, efter den 25. er alt overstået.
   if (d.getMonth() === 11 && d.getDate() === 23) return m - 1440;
+  if (d.getMonth() === 11 && d.getDate() === 24) return m;
   if (d.getMonth() === 11 && d.getDate() === 25) return m + 1440;
-  return m;
+  return d.getMonth() === 11 && d.getDate() > 25 ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
+}
+
+function clockLabel(d: Date): string {
+  return formatTime(d.getHours() * 60 + d.getMinutes());
 }
 
 function Kitchen({ s, tasks, eatAtMin }: { s: Text; tasks: Task[]; eatAtMin: number }) {
-  const [now, setNow] = useState(() => nowMinutes(new Date()));
+  const [date, setDate] = useState(() => new Date());
+  const now = nowMinutes(date);
   useEffect(() => {
-    const tick = () => setNow(nowMinutes(new Date()));
+    const tick = () => setDate(new Date());
     const id = window.setInterval(tick, 15_000);
     return () => window.clearInterval(id);
   }, []);
@@ -543,7 +550,7 @@ function Kitchen({ s, tasks, eatAtMin }: { s: Text; tasks: Task[]; eatAtMin: num
 
   return (
     <div aria-live="polite" className="no-print mb-6 rounded-lg border-2 border-ink bg-surface p-5">
-      <p className="text-[1.5rem] tabular-nums text-muted">{timeLabel(now, s)}</p>
+      <p className="text-[1.5rem] tabular-nums text-muted">{Number.isFinite(now) ? timeLabel(now, s) : clockLabel(date)}</p>
       {done ? (
         <p className="mt-2 text-[3rem] font-bold leading-tight text-ink">{s.enjoy}</p>
       ) : (
