@@ -521,7 +521,7 @@ function Schedule({
             <ul data-testid="flytninger" className="mt-2 list-disc space-y-1 pl-5 text-ink">
               {moves.map((m) => (
                 <li key={m.dishId} data-testid="flytning">
-                  {lang === 'da' ? m.reason : s.moveText(m.dishName, m.shiftMin, m.otherDishName, m.otherTempC, m.tempC, m.reason)}
+                  {lang === 'da' ? m.reason : s.moveText(m.dishName, m.shiftMin, m.blockers, m.tempC, m.reason)}
                 </li>
               ))}
             </ul>

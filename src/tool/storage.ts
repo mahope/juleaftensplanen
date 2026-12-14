@@ -44,9 +44,10 @@ const isTime = (v: unknown): v is string => {
 
 function toDish(v: unknown): Dish | null {
   if (!isObj(v)) return null;
-  const { id, name, prepMin, cookMin } = v;
-  // Manglende ovntemperatur betyder "ingen ovn", ligesom manglende hviletid er 0.
-  const ovenTempC = v.ovenTempC === undefined ? null : v.ovenTempC;
+  const { id, name, prepMin, cookMin, ovenTempC } = v;
+  // ovenTempC gemmes altid (null = ingen ovn). Mangler den, er data ødelagt, og vi gætter ikke:
+  // en ovnret gjort til en ret uden ovn ville skjule en ovnkonflikt. Retten kasseres i stedet.
+  if (ovenTempC === undefined) return null;
   // restMin er 0 som standard (SPEC), så en gemt ret uden hviletid ikke kasseres.
   const restMin = v.restMin === undefined ? 0 : v.restMin;
   if (!isStr(id) || id.length === 0 || id.length > 100) return null;

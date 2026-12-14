@@ -29,6 +29,8 @@ export interface Move {
   reason: string;
   /** Den ret, der optager ovnen, og dens temperatur (til oversat visning). */
   otherDishName: string;
+  /** Alle retter, der skubbede retten tidligere, i den rækkefølge de blev mødt. */
+  blockers: { name: string; tempC: number }[];
   otherTempC: number;
   tempC: number;
 }
@@ -108,8 +110,23 @@ export function scaledAmount(d: Dish, people: number | undefined): number | null
   return Math.round(d.amount.value * factor * 10) / 10;
 }
 
-export function moveReason(dish: string, shiftMin: number, other: string, otherTemp: number, temp: number): string {
-  return `${dish} er flyttet ${shiftMin} min tidligere, fordi ovnen bruges til ${other} ved ${otherTemp} °C. ${dish} skal bruge ${temp} °C.`;
+/** 'A, B og C' */
+export function joinList(parts: string[], and: string): string {
+  if (parts.length <= 1) return parts.join('');
+  return `${parts.slice(0, -1).join(', ')} ${and} ${parts[parts.length - 1]}`;
+}
+
+export function moveReason(
+  dish: string,
+  shiftMin: number,
+  blockers: { name: string; tempC: number }[],
+  temp: number,
+): string {
+  const others = joinList(
+    blockers.map((b) => `${b.name} ved ${b.tempC} °C`),
+    'og',
+  );
+  return `${dish} er flyttet ${shiftMin} min tidligere, fordi ovnen bruges til ${others}. ${dish} skal bruge ${temp} °C.`;
 }
 
 interface Placed {
@@ -137,6 +154,8 @@ export function buildPlan(input: { dishes: Dish[]; eatAtMin: number; guests?: Gu
   const moves: Move[] = [];
   for (const p of oven) {
     let blocker: Placed | null = null;
+    // Alle retter, der skubbede retten, så forklaringen dækker hele flytningen.
+    const blockers: Placed[] = [];
     for (;;) {
       const clashes = placed.filter(
         (q) => q.dish.ovenTempC !== p.dish.ovenTempC && p.cookStart < q.cookEnd && q.cookStart < p.cookEnd,
@@ -145,6 +164,7 @@ export function buildPlan(input: { dishes: Dish[]; eatAtMin: number; guests?: Gu
       const earliest = clashes.reduce((a, b) => (b.cookStart < a.cookStart ? b : a));
       // Forklaringen nævner den ret, der til sidst bestemmer placeringen.
       blocker = earliest;
+      if (!blockers.includes(earliest)) blockers.push(earliest);
       p.cookEnd = earliest.cookStart;
       p.cookStart = p.cookEnd - p.cookMin;
     }
@@ -153,12 +173,14 @@ export function buildPlan(input: { dishes: Dish[]; eatAtMin: number; guests?: Gu
       const shiftMin = p.idealEnd - p.cookEnd;
       const temp = p.dish.ovenTempC as number;
       const otherTemp = blocker.dish.ovenTempC as number;
+      const named = blockers.map((b) => ({ name: b.dish.name, tempC: b.dish.ovenTempC as number }));
       moves.push({
         dishId: p.dish.id,
         dishName: p.dish.name,
         shiftMin,
-        reason: moveReason(p.dish.name, shiftMin, blocker.dish.name, otherTemp, temp),
+        reason: moveReason(p.dish.name, shiftMin, named, temp),
         otherDishName: blocker.dish.name,
+        blockers: named,
         otherTempC: otherTemp,
         tempC: temp,
       });

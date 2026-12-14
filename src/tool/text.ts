@@ -1,5 +1,7 @@
 // Faste UI-tekster på dansk og engelsk. Ingen genereret tekst.
-import type { TaskKind } from './plan';
+import { joinList, type TaskKind } from './plan';
+
+type Blocker = { name: string; tempC: number };
 
 export const text = {
   da: {
@@ -52,8 +54,12 @@ export const text = {
     host: 'Værten',
     eat: 'Spisning',
     moves: 'Det er flyttet for at undgå dobbeltbooket ovn',
-    moveText: (dish: string, n: number, other: string, otherTemp: number, temp: number, reason: string) =>
-      reason || `${dish} er flyttet ${n} min tidligere, fordi ovnen bruges til ${other} ved ${otherTemp} °C. ${dish} skal bruge ${temp} °C.`,
+    moveText: (dish: string, n: number, blockers: Blocker[], temp: number, reason: string) =>
+      reason ||
+      `${dish} er flyttet ${n} min tidligere, fordi ovnen bruges til ${joinList(
+        blockers.map((b) => `${b.name} ved ${b.tempC} °C`),
+        'og',
+      )}. ${dish} skal bruge ${temp} °C.`,
     kitchen: 'Køkkenvisning',
     kitchenClose: 'Luk køkkenvisning',
     now: 'Nu',
@@ -115,8 +121,11 @@ export const text = {
     host: 'Host',
     eat: 'Dinner',
     moves: 'Moved to avoid a double-booked oven',
-    moveText: (dish: string, n: number, other: string, otherTemp: number, temp: number, _reason: string) =>
-      `${dish} has been moved ${n} min earlier because the oven is used for ${other} at ${otherTemp} °C. ${dish} needs ${temp} °C.`,
+    moveText: (dish: string, n: number, blockers: Blocker[], temp: number, _reason: string) =>
+      `${dish} has been moved ${n} min earlier because the oven is used for ${joinList(
+        blockers.map((b) => `${b.name} at ${b.tempC} °C`),
+        'and',
+      )}. ${dish} needs ${temp} °C.`,
     kitchen: 'Kitchen view',
     kitchenClose: 'Close kitchen view',
     now: 'Now',
