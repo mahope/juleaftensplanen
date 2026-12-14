@@ -19,7 +19,7 @@ import {
   type Dish,
   type Task,
 } from './plan';
-import { DEFAULT_STATE, loadState, saveState, type AppState } from './storage';
+import { DEFAULT_STATE, guestKey, loadState, saveState, type AppState } from './storage';
 import { text, type Text } from './text';
 import './tool.css';
 
@@ -124,7 +124,8 @@ function Basics({ s, state, update }: { s: Text; state: AppState; update: Update
             value={state.eatAt}
             onChange={(e) => {
               const v = e.target.value;
-              update((p) => ({ ...p, eatAt: v }));
+              // Et tomt eller ufærdigt felt gemmes ikke; planen og feltet skal vise samme tid.
+              if (safeParse(v, -1) >= 0) update((p) => ({ ...p, eatAt: v }));
             }}
             className={inputCls}
           />
@@ -337,12 +338,13 @@ function Guests({ s, state, update, tasks }: { s: Text; state: AppState; update:
   const id = useId();
   const [name, setName] = useState('');
   const [arrival, setArrival] = useState('15:00');
-  const [error, setError] = useState<'errGuestName' | 'errArrival' | null>(null);
+  const [error, setError] = useState<'errGuestName' | 'errGuestDup' | 'errArrival' | null>(null);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const n = name.trim();
     if (n.length === 0 || n.length > MAX_NAME) return setError('errGuestName');
+    if (state.guests.some((g) => guestKey(g.name) === guestKey(n))) return setError('errGuestDup');
     if (safeParse(arrival, -1) < 0) return setError('errArrival');
     setError(null);
     const gid = `g-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;

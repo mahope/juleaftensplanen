@@ -1,5 +1,5 @@
 // Lokal lagring under én nøgle. Ødelagte data giver en frisk start uden fejl.
-import { MAX_MIN, MAX_NAME, isValidOvenTemp, parseTime, type Dish } from './plan';
+import { DISHES, MAX_MIN, MAX_NAME, isValidOvenTemp, parseTime, type Dish } from './plan';
 
 export const STORAGE_KEY = 'juleaftensplanen:v1';
 
@@ -50,6 +50,11 @@ function toDish(v: unknown): Dish | null {
   return { id, name, prepMin, cookMin, restMin, ovenTempC };
 }
 
+/** Sammenligningsnøgle for gæstenavne: to gæster må ikke have samme navn. */
+export function guestKey(name: string): string {
+  return name.trim().toLocaleLowerCase('da-DK');
+}
+
 export function parseState(raw: string | null): AppState {
   if (raw === null) return DEFAULT_STATE;
   let v: unknown;
@@ -60,12 +65,26 @@ export function parseState(raw: string | null): AppState {
   }
   if (!isObj(v)) return DEFAULT_STATE;
   const arr = (x: unknown): unknown[] => (Array.isArray(x) ? x : []);
-  const custom = arr(v.custom).map(toDish).filter((d): d is Dish => d !== null).slice(0, 100);
+  // Id'er skal være unikke og må ikke ramme et katalog-id; navne på gæster skal være unikke.
+  const usedIds = new Set(DISHES.map((d) => d.id));
+  const custom = arr(v.custom)
+    .map(toDish)
+    .filter((d): d is Dish => d !== null && !usedIds.has(d.id) && (usedIds.add(d.id), true))
+    .slice(0, 100);
+  const guestIds = new Set<string>();
+  const guestNames = new Set<string>();
   const guests = arr(v.guests)
     .filter(
       (g): g is StoredGuest =>
         isObj(g) && isStr(g.id) && isStr(g.name) && g.name.trim().length > 0 && g.name.length <= MAX_NAME && isTime(g.arrival),
     )
+    .filter((g) => {
+      const key = guestKey(g.name);
+      if (guestIds.has(g.id) || guestNames.has(key)) return false;
+      guestIds.add(g.id);
+      guestNames.add(key);
+      return true;
+    })
     .map((g) => ({ id: g.id, name: g.name, arrival: g.arrival }))
     .slice(0, 100);
   const people = typeof v.people === 'number' && Number.isInteger(v.people) && v.people >= 1 && v.people <= 50 ? v.people : DEFAULT_STATE.people;

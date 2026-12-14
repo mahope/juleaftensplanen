@@ -59,3 +59,38 @@ describe('lagring', () => {
     expect(s.people).toBe(8);
   });
 });
+
+describe('fordeling og lagring, rettelser', () => {
+  it('to gæster med samme navn deler ikke tæller', () => {
+    const dishes = ['waldorfsalat', 'roedkaalssalat', 'risalamande', 'aebler-svesker'].map(byId);
+    const plan = buildPlan({
+      dishes,
+      eatAtMin: 1080,
+      guests: [
+        { name: 'Anne', arrivalMin: 900 },
+        { name: 'Bo', arrivalMin: 900 },
+      ],
+    });
+    const per = (n: string | null) => plan.tasks.filter((t) => t.assignee === n).length;
+    expect(per(null)).toBe(2);
+    expect(per('Anne')).toBe(1);
+    expect(per('Bo')).toBe(1);
+  });
+  it('dubletter blandt gæster og egne retter frasorteres ved indlæsning', () => {
+    const s = parseState(
+      JSON.stringify({
+        custom: [
+          { id: 'and', name: 'Falsk and', prepMin: 5, cookMin: 10, restMin: 0, ovenTempC: null },
+          { id: 'x', name: 'Gås', prepMin: 5, cookMin: 10, restMin: 0, ovenTempC: null },
+          { id: 'x', name: 'Gås 2', prepMin: 5, cookMin: 10, restMin: 0, ovenTempC: null },
+        ],
+        guests: [
+          { id: 'a', name: 'Mormor', arrival: '14:00' },
+          { id: 'b', name: ' mormor ', arrival: '19:00' },
+        ],
+      }),
+    );
+    expect(s.custom.map((d) => d.name)).toEqual(['Gås']);
+    expect(s.guests.map((g) => g.arrival)).toEqual(['14:00']);
+  });
+});

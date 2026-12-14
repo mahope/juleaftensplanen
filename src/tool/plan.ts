@@ -182,23 +182,29 @@ export function buildPlan(input: { dishes: Dish[]; eatAtMin: number; guests?: Gu
   tasks.sort((a, b) => a.startMin - b.startMin || a.endMin - b.endMin);
 
   // Fordeling: værten og gæster, der er kommet; færrest opgaver vinder.
+  // Tælles pr. gæst (indeks), ikke pr. navn, så to gæster med samme navn ikke deler tæller.
   const guests = input.guests ?? [];
-  const counts = new Map<string | null, number>([[null, 0]]);
-  for (const g of guests) counts.set(g.name, counts.get(g.name) ?? 0);
+  let hostCount = 0;
+  const counts = guests.map(() => 0);
   for (const t of tasks) {
     if (t.kind === 'rest') continue;
-    let best: string | null = null;
-    let bestCount = counts.get(null) ?? 0;
-    for (const g of guests) {
-      if (g.arrivalMin > t.startMin) continue;
-      const c = counts.get(g.name) ?? 0;
+    let best = -1;
+    let bestCount = hostCount;
+    guests.forEach((g, i) => {
+      if (g.arrivalMin > t.startMin) return;
+      const c = counts[i] as number;
       if (c < bestCount) {
-        best = g.name;
+        best = i;
         bestCount = c;
       }
+    });
+    if (best < 0) {
+      t.assignee = null;
+      hostCount += 1;
+    } else {
+      t.assignee = (guests[best] as Guest).name;
+      counts[best] = bestCount + 1;
     }
-    t.assignee = best;
-    counts.set(best, bestCount + 1);
   }
 
   return { tasks, moves };
