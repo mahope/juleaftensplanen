@@ -18,7 +18,7 @@ test('rammen har AI-mærke, skifteseddel, privatliv og misbrugsknap', async ({ p
 
 test('sætter ingen cookies og bruger ingen lagring ved indlæsning', async ({ page, context }) => {
   await page.goto('/');
-  await page.getByRole('textbox', { name: 'Din tekst' }).fill('Hej med dig');
+  await page.getByRole('textbox', { name: 'Navn på retten' }).fill('Hej med dig');
   expect(await context.cookies()).toEqual([]);
   expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
 });
@@ -33,6 +33,7 @@ test('sprogskift skifter rammen til engelsk', async ({ page }) => {
 
 test('eksempelværktøjet tæller ord', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('textbox', { name: 'Din tekst' }).fill('Det er nat. Fabrikken bygger.');
-  await expect(page.getByText('Ord', { exact: true }).locator('..')).toContainText('5');
+  // Værktøjet er Juleaftensplanen: en valgt ret kommer i tidsplanen.
+  await page.getByTestId('katalog').getByRole('checkbox', { name: 'Flæskesteg', exact: true }).check();
+  await expect(page.locator('[data-testid="tidsplan"] [data-testid="opgave"][data-dish="Flæskesteg"]').first()).toBeVisible();
 });
