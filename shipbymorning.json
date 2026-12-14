@@ -1,0 +1,17 @@
+{
+  "slug": "juleaftensplanen",
+  "titel": "Juleaftensplanen, tidsplan for køkkenet juleaften",
+  "beskrivelse": "Vælg menuen juleaften fra en indbygget liste over danske juleretter (and, flæskesteg, brunede kartofler, risalamande og flere) eller skriv egne retter med tilberedningstid, og sig hvornår I vil spise.",
+  "sprog": [
+    "da",
+    "en"
+  ],
+  "nat": "2026-12-14",
+  "repoUrl": "https://github.com/mahope/juleaftensplanen",
+  "rapportUrl": "https://shipbymorning.com/arkiv/nat-2026-12-14-juleaften",
+  "misbrugEmail": "misbrug@shipbymorning.app",
+  "aiIndhold": false,
+  "routes": [
+    "/"
+  ]
+}
