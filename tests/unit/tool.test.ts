@@ -33,6 +33,17 @@ describe('T1-2 .ics', () => {
     expect(ics).toContain('DTEND:20261224T181000');
     expect(ics).toContain('SUMMARY:Steg\\, stor');
   });
+  it('folder lange linjer efter oktetter og deler aldrig et tegn', () => {
+    const name = 'Ænder, gæs og flæsk 🎄 '.repeat(6).trim();
+    const d = createCustomDish({ name, prepMin: 0, cookMin: 30, ovenTempC: null });
+    const plan = buildPlan({ dishes: [d], eatAtMin: 1080 });
+    const ics = buildIcs(plan.tasks, { year: 2026, now: new Date(Date.UTC(2026, 11, 1)), summary: (t) => t.dishName });
+    const enc = new TextEncoder();
+    for (const line of ics.split('\r\n')) expect(enc.encode(line).length).toBeLessThanOrEqual(75);
+    expect(ics).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
+    const unfolded = ics.replace(/\r\n /g, '');
+    expect(unfolded).toContain(`SUMMARY:${name.replace(/,/g, '\\,')}`);
+  });
 });
 
 describe('lagring', () => {

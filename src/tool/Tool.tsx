@@ -513,8 +513,10 @@ function Schedule({
 
 function nowMinutes(d: Date): number {
   const m = d.getHours() * 60 + d.getMinutes();
-  // Den 23. december tæller som dagen før juleaften.
-  return d.getMonth() === 11 && d.getDate() === 23 ? m - 1440 : m;
+  // Den 23. december tæller som dagen før juleaften, og natten til den 25. som efter spisning.
+  if (d.getMonth() === 11 && d.getDate() === 23) return m - 1440;
+  if (d.getMonth() === 11 && d.getDate() === 25) return m + 1440;
+  return m;
 }
 
 function Kitchen({ s, tasks, eatAtMin }: { s: Text; tasks: Task[]; eatAtMin: number }) {
