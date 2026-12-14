@@ -34,7 +34,7 @@ describe('T1-2 .ics', () => {
     expect(ics).toContain('SUMMARY:Steg\\, stor');
   });
   it('folder lange linjer efter oktetter og deler aldrig et tegn', () => {
-    const name = 'Ænder, gæs og flæsk 🎄 '.repeat(6).trim();
+    const name = 'Ænder, gæs og flæsk 🎄 '.repeat(3).trim(); // 68 tegn, under navnegrænsen på 80, men over 75 oktetter i SUMMARY
     const d = createCustomDish({ name, prepMin: 0, cookMin: 30, ovenTempC: null });
     const plan = buildPlan({ dishes: [d], eatAtMin: 1080 });
     const ics = buildIcs(plan.tasks, { year: 2026, now: new Date(Date.UTC(2026, 11, 1)), summary: (t) => t.dishName });
