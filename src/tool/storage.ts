@@ -44,7 +44,9 @@ const isTime = (v: unknown): v is string => {
 
 function toDish(v: unknown): Dish | null {
   if (!isObj(v)) return null;
-  const { id, name, prepMin, cookMin, ovenTempC } = v;
+  const { id, name, prepMin, cookMin } = v;
+  // Manglende ovntemperatur betyder "ingen ovn", ligesom manglende hviletid er 0.
+  const ovenTempC = v.ovenTempC === undefined ? null : v.ovenTempC;
   // restMin er 0 som standard (SPEC), så en gemt ret uden hviletid ikke kasseres.
   const restMin = v.restMin === undefined ? 0 : v.restMin;
   if (!isStr(id) || id.length === 0 || id.length > 100) return null;
@@ -72,7 +74,7 @@ export function parseState(raw: string | null): AppState {
   // Id'er skal være unikke og må ikke ramme et katalog-id; navne på gæster skal være unikke.
   const usedIds = new Set(DISHES.map((d) => d.id));
   const custom = arr(v.custom)
-    .map(toDish)
+    .map((x) => toDish(x))
     .filter((d): d is Dish => d !== null && !usedIds.has(d.id) && (usedIds.add(d.id), true))
     .slice(0, MAX_ITEMS);
   const guestIds = new Set<string>();
