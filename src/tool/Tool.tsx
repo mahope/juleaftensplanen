@@ -12,6 +12,7 @@ import {
   buildPlan,
   createCustomDish,
   formatTime,
+  isPassive,
   isValidOvenTemp,
   parseTime,
   scaledAmount,
@@ -69,7 +70,10 @@ function timeLabel(min: number, s: Text): string {
 }
 
 function taskTitle(t: Task, s: Text): string {
-  if (t.kind === 'cook' && t.ovenTempC !== null) return `${s.kind.cook} ${t.dishName} ${s.inOven(t.ovenTempC)}`;
+  if (t.kind === 'hold') return `${t.dishName} ${s.kind.hold}`;
+  if ((t.kind === 'cook' || t.kind === 'reheat') && t.ovenTempC !== null) {
+    return `${s.kind[t.kind]} ${t.dishName} ${s.inOven(t.ovenTempC)}`;
+  }
   return `${s.kind[t.kind]} ${t.dishName}`;
 }
 
@@ -107,7 +111,7 @@ export function Tool() {
       <Catalog s={s} state={state} update={update} people={people} />
       <CustomDish s={s} state={state} update={update} />
       <Guests s={s} state={state} update={update} tasks={plan.tasks} />
-      <Schedule s={s} lang={lang} tasks={plan.tasks} moves={plan.moves} eatAtMin={eatAtMin} />
+      <Schedule s={s} tasks={plan.tasks} moves={plan.moves} eatAtMin={eatAtMin} />
       <Checklist s={s} lang={lang} state={state} update={update} />
     </div>
   );
@@ -422,13 +426,11 @@ function Guests({ s, state, update, tasks }: { s: Text; state: AppState; update:
 
 function Schedule({
   s,
-  lang,
   tasks,
   moves,
   eatAtMin,
 }: {
   s: Text;
-  lang: 'da' | 'en';
   tasks: Task[];
   moves: ReturnType<typeof buildPlan>['moves'];
   eatAtMin: number;
@@ -489,9 +491,9 @@ function Schedule({
                   data-kind={t.kind}
                   data-start={formatTime(t.startMin)}
                   data-end={formatTime(t.endMin)}
-                  data-temp={t.kind === 'cook' && t.ovenTempC !== null ? String(t.ovenTempC) : ''}
+                  data-temp={(t.kind === 'cook' || t.kind === 'reheat') && t.ovenTempC !== null ? String(t.ovenTempC) : ''}
                   data-assignee={t.assignee ?? ''}
-                  className={`grid grid-cols-[7.5rem_1fr] gap-3 px-3 py-2 ${t.kind === 'rest' ? 'text-muted' : 'text-ink'}`}
+                  className={`grid grid-cols-[7.5rem_1fr] gap-3 px-3 py-2 ${isPassive(t.kind) ? 'text-muted' : 'text-ink'}`}
                 >
                   <span className="font-semibold tabular-nums">
                     {formatTime(t.startMin)}–{formatTime(t.endMin)}
@@ -504,7 +506,7 @@ function Schedule({
                   </span>
                   <span className="min-w-0 break-words">
                     {taskTitle(t, s)}
-                    <span className="block text-sm text-muted">{t.kind === 'rest' ? '' : (t.assignee ?? s.host)}</span>
+                    <span className="block text-sm text-muted">{isPassive(t.kind) ? '' : (t.assignee ?? s.host)}</span>
                   </span>
                 </li>
               ))}
@@ -521,7 +523,7 @@ function Schedule({
             <ul data-testid="flytninger" className="mt-2 list-disc space-y-1 pl-5 text-ink">
               {moves.map((m) => (
                 <li key={m.dishId} data-testid="flytning">
-                  {lang === 'da' ? m.reason : s.moveText(m.dishName, m.shiftMin, m.blockers, m.tempC, m.reason)}
+                  {s.moveText(m)}
                 </li>
               ))}
             </ul>
@@ -565,7 +567,7 @@ function Kitchen({ s, tasks, eatAtMin }: { s: Text; tasks: Task[]; eatAtMin: num
   const row = (t: Task) => (
     <li key={t.id} className="break-words">
       <span className="tabular-nums">{formatTime(t.startMin)}</span> {taskTitle(t, s)}
-      {t.kind !== 'rest' ? <span className="block text-[1.25rem] text-muted">{t.assignee ?? s.host}</span> : null}
+      {!isPassive(t.kind) ? <span className="block text-[1.25rem] text-muted">{t.assignee ?? s.host}</span> : null}
     </li>
   );
 

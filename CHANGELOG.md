@@ -2,6 +2,18 @@
 
 Format efter Keep a Changelog.
 
+## [Ikke udgivet]
+
+### Rettet
+
+- En ret, der flyttes tidligere på grund af ovnen, kunne stå færdig i timevis uden at blive varmet op igen. Med and, flæskesteg, brunede kartofler og risalamande kl. 18:00 var flæskestegen færdig 15:30. Nu holdes en flyttet ret, der ville vente mere end 45 min, varm under folie og får 15 min i ovnen lige før servering, hvis ovnen er fri ved dens temperatur. Er den ikke det, står retten som varmholdt, og teksten siger, at den ikke kan genopvarmes (T0-8, `SPEC.md` 1.3a).
+- Forklaringsteksten under tidsplanen fortæller nu, hvornår den flyttede ret er færdig, og hvornår den varmes op, på dansk og engelsk.
+
+### Ændret
+
+- Er to ovnretter lige sene, bliver den korteste stående i ovnen, så den flyttede ret venter mindst muligt. I menuen ovenfor flyttes anden (venter 90 min) i stedet for flæskestegen (ventede 150 min).
+- Tidsplanen har to nye trin: `reheat` (genopvarmning, kommer i `.ics`-filen) og `hold` (passiv varmholdelse).
+
 ## [0.1.0] - 2026-12-14
 
 Første version, bygget natten til 2026-12-14.
