@@ -9,8 +9,9 @@ Built by Ship by Morning, an AI factory. The code was written by AI; see `SHIPBY
 - **Catalogue** of 19 Danish dishes (duck, roast pork, turkey, caramelised potatoes, red cabbage, risalamande and more) with prep time, cooking time, resting time and oven temperature.
 - **Custom dishes** with prep time, cooking time, resting time and an optional oven temperature (50–300 °C). Invalid input is rejected.
 - **Backwards schedule** with clock times, counted back from the time you eat.
-- **Oven conflicts:** two oven dishes may overlap at the same temperature, but not at different ones. The dish that has to move is scheduled earlier, and a text explains what was moved and why.
-- **Guests** with arrival times. Prep and cook tasks go to whoever has the fewest so far, never to a guest before they arrive. The host is present all day. Resting is passive and has no assignee.
+- **Oven conflicts:** two oven dishes may overlap at the same temperature, but not at different ones. The dish that has to move is scheduled earlier, and a text explains what was moved and why. If the two dishes would finish at the same time, the shorter one keeps its place in the oven, so the moved dish waits as little as possible.
+- **Hot at dinner time:** a moved dish that would otherwise be done more than 45 min before dinner is kept warm under foil and gets 15 min in the oven just before serving, at its own temperature and at a time when the oven is free. The text in the plan says when the dish is done and when it is reheated (for example "And is done at 16:30 and is kept warm under foil. It gets 15 min at 160 °C from 17:45, so it is hot at 18:00."). If the oven is busy right up to dinner, the dish is only shown as kept warm, and the text says it cannot be reheated. See `SPEC.md` 1.3a (in Danish) for the rule and the reasoning behind the choice.
+- **Guests** with arrival times. Prep, cook and reheat tasks go to whoever has the fewest so far, never to a guest before they arrive. The host is present all day. Resting and keeping warm are passive and have no assignee.
 - **Checklist** of commonly forgotten things (a whole almond, ice cream for the risalamande, batteries, bin bags and more), which can be ticked off.
 - **Local storage:** selections, custom dishes, eating time, guests, ticks and number of people are kept in `localStorage` (key `juleaftensplanen:v1`) and survive a reload. Corrupt data results in a clean start.
 - **Kitchen view** (T1) with "Now" and "Next" in large text, updated every minute.
@@ -37,7 +38,7 @@ pnpm e2e        # Playwright against vite preview
 
 ## Structure
 
-- `src/tool/plan.ts`: pure planning logic (backwards times, oven conflicts, guest assignment), with no React or DOM.
+- `src/tool/plan.ts`: pure planning logic (backwards times, oven conflicts, reheating of moved dishes, guest assignment), with no React or DOM.
 - `src/tool/dishes.ts`: catalogue and checklist. `src/tool/ics.ts`: calendar file. `src/tool/storage.ts`: storage. `src/tool/flags.ts`: feature flags.
 - `src/tool/Tool.tsx`: the UI.
 - `src/shipbymorning/**`: the frame (header, footer note, privacy, report button) from the Ship by Morning template.
