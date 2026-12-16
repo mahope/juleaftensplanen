@@ -1,7 +1,26 @@
 // Faste UI-tekster på dansk og engelsk. Ingen genereret tekst.
-import { joinList, type TaskKind } from './plan';
+import { MAX_WAIT_MIN, formatTime, joinList, type Move, type TaskKind } from './plan';
 
-type Blocker = { name: string; tempC: number };
+/** Klokkeslæt i en engelsk forklaringstekst. Dagen før nævnes, så 23:30 ikke forveksles med aftenen. */
+function clockEn(min: number): string {
+  if (min >= 0) return formatTime(min);
+  const n = Math.ceil(-min / 1440);
+  return `${formatTime(min)} ${n === 1 ? 'the day before' : `${n} days before`}`;
+}
+
+/** Hvad der sker med en flyttet ret, når den er færdig (engelsk pendant til holdReason i plan.ts). */
+function holdTextEn(m: Move): string {
+  const eat = m.doneMin + m.waitMin;
+  const done = `${m.dishName} is done at ${clockEn(m.doneMin)} and is kept warm under foil`;
+  if (m.waitMin <= MAX_WAIT_MIN) return `${done} until ${clockEn(eat)}.`;
+  if (!m.reheat) return `${done} until ${clockEn(eat)}. The oven is busy, so it cannot be reheated before dinner.`;
+  const min = m.reheat.endMin - m.reheat.startMin;
+  const tail =
+    m.reheat.endMin === eat
+      ? `, so it is hot at ${clockEn(eat)}`
+      : ` and is then kept warm under foil until ${clockEn(eat)}`;
+  return `${done}. It gets ${min} min at ${m.tempC} °C from ${clockEn(m.reheat.startMin)}${tail}.`;
+}
 
 export const text = {
   da: {
@@ -49,17 +68,18 @@ export const text = {
     dayBefore: 'dagen før',
     daysBefore: (n: number) => (n === 1 ? 'dagen før' : `${n} dage før`),
     errTooMany: 'Der kan højst være 100. Fjern en, før du tilføjer flere.',
-    kind: { prep: 'Forbered', cook: 'Tilbered', rest: 'Hviler' } satisfies Record<TaskKind, string>,
+    kind: {
+      prep: 'Forbered',
+      cook: 'Tilbered',
+      rest: 'Hviler',
+      reheat: 'Genopvarm',
+      hold: 'holdes varm under folie',
+    } satisfies Record<TaskKind, string>,
     inOven: (t: number) => `i ovnen ved ${t} °C`,
     host: 'Værten',
     eat: 'Spisning',
     moves: 'Det er flyttet for at undgå dobbeltbooket ovn',
-    moveText: (dish: string, n: number, blockers: Blocker[], temp: number, reason: string) =>
-      reason ||
-      `${dish} er flyttet ${n} min tidligere, fordi ovnen bruges til ${joinList(
-        blockers.map((b) => `${b.name} ved ${b.tempC} °C`),
-        'og',
-      )}. ${dish} skal bruge ${temp} °C.`,
+    moveText: (m: Move) => m.reason,
     kitchen: 'Køkkenvisning',
     kitchenClose: 'Luk køkkenvisning',
     now: 'Nu',
@@ -116,16 +136,22 @@ export const text = {
     dayBefore: 'the day before',
     daysBefore: (n: number) => (n === 1 ? 'the day before' : `${n} days before`),
     errTooMany: 'There can be at most 100. Remove one before adding more.',
-    kind: { prep: 'Prepare', cook: 'Cook', rest: 'Rest' } satisfies Record<TaskKind, string>,
+    kind: {
+      prep: 'Prepare',
+      cook: 'Cook',
+      rest: 'Rest',
+      reheat: 'Reheat',
+      hold: 'is kept warm under foil',
+    } satisfies Record<TaskKind, string>,
     inOven: (t: number) => `in the oven at ${t} °C`,
     host: 'Host',
     eat: 'Dinner',
     moves: 'Moved to avoid a double-booked oven',
-    moveText: (dish: string, n: number, blockers: Blocker[], temp: number, _reason: string) =>
-      `${dish} has been moved ${n} min earlier because the oven is used for ${joinList(
-        blockers.map((b) => `${b.name} at ${b.tempC} °C`),
+    moveText: (m: Move) =>
+      `${m.dishName} has been moved ${m.shiftMin} min earlier because the oven is used for ${joinList(
+        m.blockers.map((b) => `${b.name} at ${b.tempC} °C`),
         'and',
-      )}. ${dish} needs ${temp} °C.`,
+      )}. ${m.dishName} needs ${m.tempC} °C. ${holdTextEn(m)}`,
     kitchen: 'Kitchen view',
     kitchenClose: 'Close kitchen view',
     now: 'Now',

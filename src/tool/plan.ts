@@ -9,7 +9,16 @@ export interface Guest {
   arrivalMin: number;
 }
 
-export type TaskKind = 'prep' | 'cook' | 'rest';
+/**
+ * reheat: genopvarmning i ovnen lige før servering. hold: en færdig ret holdes varm under folie, til den skal
+ * serveres (eller genopvarmes).
+ */
+export type TaskKind = 'prep' | 'cook' | 'rest' | 'reheat' | 'hold';
+
+/** Passive trin (hvile og varmholdelse) har ingen ansvarlig. */
+export function isPassive(kind: TaskKind): boolean {
+  return kind === 'rest' || kind === 'hold';
+}
 
 export interface Task {
   id: string;
@@ -33,6 +42,12 @@ export interface Move {
   blockers: { name: string; tempC: number }[];
   otherTempC: number;
   tempC: number;
+  /** Hvornår retten er helt færdig (tilberedning og hvile), før den skal serveres. */
+  doneMin: number;
+  /** Minutter fra retten er færdig, til der skal spises. */
+  waitMin: number;
+  /** Genopvarmning i ovnen lige før servering. null, hvis ventetiden er kort, eller ovnen ikke er fri. */
+  reheat: { startMin: number; endMin: number } | null;
 }
 
 export interface Plan {
@@ -43,6 +58,10 @@ export interface Plan {
 export const MAX_MIN = 600;
 export const MAX_NAME = 80;
 export const DEFAULT_BASE_PEOPLE = 6;
+/** Længste tid, en færdig ret må vente før servering, uden at den genopvarmes eller holdes varm som eget trin. */
+export const MAX_WAIT_MIN = 45;
+/** Genopvarmning i ovnen varer så længe (dog aldrig længere end retten selv er i ovnen). */
+export const REHEAT_MIN = 15;
 
 export function parseTime(hhmm: string): number {
   const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim());
@@ -129,6 +148,54 @@ export function moveReason(
   return `${dish} er flyttet ${shiftMin} min tidligere, fordi ovnen bruges til ${others}. ${dish} skal bruge ${temp} °C.`;
 }
 
+/** Klokkeslæt i en forklaringstekst. Dagen før nævnes, så 23:30 ikke forveksles med aftenen. */
+function clock(min: number): string {
+  if (min >= 0) return formatTime(min);
+  const n = Math.ceil(-min / 1440);
+  return `${formatTime(min)} ${n === 1 ? 'dagen før' : `${n} dage før`}`;
+}
+
+/** Hvad der sker med en flyttet ret, når den er færdig: den holdes varm og genopvarmes, hvis ovnen er fri. */
+export function holdReason(m: Pick<Move, 'dishName' | 'doneMin' | 'waitMin' | 'reheat' | 'tempC'>): string {
+  const eat = m.doneMin + m.waitMin;
+  const done = `${m.dishName} er færdig kl. ${clock(m.doneMin)} og holdes varm under folie`;
+  if (m.waitMin <= MAX_WAIT_MIN) return `${done} til kl. ${clock(eat)}.`;
+  if (!m.reheat) return `${done} til kl. ${clock(eat)}. Ovnen er optaget, så den kan ikke varmes op igen før spisning.`;
+  const min = m.reheat.endMin - m.reheat.startMin;
+  const tail =
+    m.reheat.endMin === eat
+      ? `, så den er varm kl. ${clock(eat)}`
+      : ` og holdes derefter varm under folie til kl. ${clock(eat)}`;
+  return `${done}. Den får ${min} min ved ${m.tempC} °C fra ${clock(m.reheat.startMin)}${tail}.`;
+}
+
+interface OvenBlock {
+  startMin: number;
+  endMin: number;
+  tempC: number;
+}
+
+/**
+ * Seneste ledige plads til en genopvarmning, der slutter senest ved spisetid, ikke starter før retten er færdig
+ * og ikke slutter mere end MAX_WAIT_MIN før spisetid. Ovnen må ikke bruges ved en anden temperatur samtidig.
+ */
+function findReheatSlot(
+  blocks: OvenBlock[],
+  tempC: number,
+  lenMin: number,
+  doneMin: number,
+  eatAtMin: number,
+): { startMin: number; endMin: number } | null {
+  const earliest = Math.max(doneMin, eatAtMin - MAX_WAIT_MIN - lenMin);
+  for (let startMin = eatAtMin - lenMin; startMin >= earliest; startMin--) {
+    const endMin = startMin + lenMin;
+    if (blocks.every((b) => b.tempC === tempC || endMin <= b.startMin || b.endMin <= startMin)) {
+      return { startMin, endMin };
+    }
+  }
+  return null;
+}
+
 interface Placed {
   index: number;
   dish: Dish;
@@ -146,12 +213,13 @@ export function buildPlan(input: { dishes: Dish[]; eatAtMin: number; guests?: Gu
     return { index, dish, cookMin, idealEnd: cookEnd, cookStart: cookEnd - cookMin, cookEnd };
   });
 
-  // Ovnen: grådig placering, senest færdige først.
+  // Ovnen: grådig placering, senest færdige først. Ved lighed bliver den korteste ret stående, så den flyttede ret
+  // venter mindst muligt, før den skal serveres.
   const oven = items
     .filter((p) => p.dish.ovenTempC !== null && p.cookMin > 0)
-    .sort((a, b) => b.idealEnd - a.idealEnd || b.cookMin - a.cookMin || a.index - b.index);
+    .sort((a, b) => b.idealEnd - a.idealEnd || a.cookMin - b.cookMin || a.index - b.index);
   const placed: Placed[] = [];
-  const moves: Move[] = [];
+  const moved: { p: Placed; blocker: Placed; blockers: Placed[] }[] = [];
   for (const p of oven) {
     let blocker: Placed | null = null;
     // Alle retter, der skubbede retten, så forklaringen dækker hele flytningen.
@@ -169,22 +237,43 @@ export function buildPlan(input: { dishes: Dish[]; eatAtMin: number; guests?: Gu
       p.cookStart = p.cookEnd - p.cookMin;
     }
     placed.push(p);
-    if (blocker) {
-      const shiftMin = p.idealEnd - p.cookEnd;
-      const temp = p.dish.ovenTempC as number;
-      const otherTemp = blocker.dish.ovenTempC as number;
-      const named = blockers.map((b) => ({ name: b.dish.name, tempC: b.dish.ovenTempC as number }));
-      moves.push({
-        dishId: p.dish.id,
-        dishName: p.dish.name,
-        shiftMin,
-        reason: moveReason(p.dish.name, shiftMin, named, temp),
-        otherDishName: blocker.dish.name,
-        blockers: named,
-        otherTempC: otherTemp,
-        tempC: temp,
-      });
-    }
+    if (blocker) moved.push({ p, blocker, blockers });
+  }
+
+  // En flyttet ret står færdig længe før spisning. Venter den mere end MAX_WAIT_MIN, holdes den varm under folie og
+  // varmes op i ovnen lige før servering, så længe ovnen er fri ved dens temperatur. Ellers holdes den bare varm.
+  const blocks: OvenBlock[] = placed.map((q) => ({
+    startMin: q.cookStart,
+    endMin: q.cookEnd,
+    tempC: q.dish.ovenTempC as number,
+  }));
+  const moves: Move[] = [];
+  const moveOf = new Map<Placed, Move>();
+  for (const { p, blocker, blockers } of moved) {
+    const shiftMin = p.idealEnd - p.cookEnd;
+    const temp = p.dish.ovenTempC as number;
+    const doneMin = p.cookEnd + p.dish.restMin;
+    const waitMin = eatAtMin - doneMin;
+    const reheat =
+      waitMin > MAX_WAIT_MIN ? findReheatSlot(blocks, temp, Math.min(REHEAT_MIN, p.cookMin), doneMin, eatAtMin) : null;
+    if (reheat) blocks.push({ ...reheat, tempC: temp });
+    const named = blockers.map((b) => ({ name: b.dish.name, tempC: b.dish.ovenTempC as number }));
+    const wait = { dishName: p.dish.name, doneMin, waitMin, reheat, tempC: temp };
+    const move: Move = {
+      dishId: p.dish.id,
+      dishName: p.dish.name,
+      shiftMin,
+      reason: `${moveReason(p.dish.name, shiftMin, named, temp)} ${holdReason(wait)}`,
+      otherDishName: blocker.dish.name,
+      blockers: named,
+      otherTempC: blocker.dish.ovenTempC as number,
+      tempC: temp,
+      doneMin,
+      waitMin,
+      reheat,
+    };
+    moves.push(move);
+    moveOf.set(p, move);
   }
 
   const tasks: Task[] = [];
@@ -201,6 +290,16 @@ export function buildPlan(input: { dishes: Dish[]; eatAtMin: number; guests?: Gu
     if (dish.restMin > 0) {
       tasks.push({ ...base, id: `${dish.id}:rest`, kind: 'rest', startMin: p.cookEnd, endMin: p.cookEnd + dish.restMin, ovenTempC: null });
     }
+    const move = moveOf.get(p);
+    if (move && move.waitMin > MAX_WAIT_MIN) {
+      const holdEnd = move.reheat ? move.reheat.startMin : eatAtMin;
+      if (holdEnd > move.doneMin) {
+        tasks.push({ ...base, id: `${dish.id}:hold`, kind: 'hold', startMin: move.doneMin, endMin: holdEnd, ovenTempC: null });
+      }
+      if (move.reheat) {
+        tasks.push({ ...base, id: `${dish.id}:reheat`, kind: 'reheat', ...move.reheat, ovenTempC: dish.ovenTempC });
+      }
+    }
   }
   tasks.sort((a, b) => a.startMin - b.startMin || a.endMin - b.endMin);
 
@@ -210,7 +309,7 @@ export function buildPlan(input: { dishes: Dish[]; eatAtMin: number; guests?: Gu
   let hostCount = 0;
   const counts = guests.map(() => 0);
   for (const t of tasks) {
-    if (t.kind === 'rest') continue;
+    if (isPassive(t.kind)) continue;
     let best = -1;
     let bestCount = hostCount;
     guests.forEach((g, i) => {

@@ -1,5 +1,5 @@
 // T1-2: .ics-fil genereret lokalt. Tekst escapes efter RFC 5545.
-import type { Task } from './plan';
+import { isPassive, type Task } from './plan';
 
 export function escapeIcsText(s: string): string {
   return s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r\n|\r|\n/g, '\\n');
@@ -45,7 +45,7 @@ export function buildIcs(
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ship by Morning//Juleaftensplanen//DA', 'CALSCALE:GREGORIAN'];
   const stamp = utcStamp(opts.now);
   for (const t of tasks) {
-    if (t.kind === 'rest') continue;
+    if (isPassive(t.kind)) continue;
     lines.push(
       'BEGIN:VEVENT',
       `UID:${escapeIcsText(t.id)}-${opts.year}@juleaftensplanen`,
