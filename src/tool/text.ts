@@ -8,25 +8,22 @@ function clockEn(min: number): string {
   return `${formatTime(min)} ${n === 1 ? 'the day before' : `${n} days before`}`;
 }
 
-/** Hvad der sker med en flyttet ret, når den er færdig (engelsk pendant til holdReason i plan.ts). */
+/** English equivalent of holdReason in plan.ts. */
 function holdTextEn(m: Move): string {
   const eat = m.doneMin + m.waitMin;
-  const done = `${m.dishName} is done at ${clockEn(m.doneMin)} and is kept warm under foil`;
-  if (m.waitMin <= MAX_WAIT_MIN) return `${done} until ${clockEn(eat)}.`;
-  if (!m.reheat) return `${done} until ${clockEn(eat)}. The oven is busy, so it cannot be reheated before dinner.`;
+  const done = `${m.dishName}: cooking and resting are scheduled to finish at ${clockEn(m.doneMin)}, ${m.waitMin} min before dinner at ${clockEn(eat)}.`;
+  const storage = 'Plan safe food storage during the wait separately.';
+  if (m.waitMin <= MAX_WAIT_MIN) return `${done} ${storage}`;
+  if (!m.reheat) return `${done} Warning: No available oven time for reheating. Adjust the plan before using it. ${storage}`;
   const min = m.reheat.endMin - m.reheat.startMin;
-  const tail =
-    m.reheat.endMin === eat
-      ? `, so it is hot at ${clockEn(eat)}`
-      : ` and is then kept warm under foil until ${clockEn(eat)}`;
-  return `${done}. It gets ${min} min at ${m.tempC} °C from ${clockEn(m.reheat.startMin)}${tail}.`;
+  return `${done} ${storage} Suggested oven slot for reheating: ${min} min at ${m.tempC} °C, ${clockEn(m.reheat.startMin)}–${clockEn(m.reheat.endMin)}. The time does not guarantee that the dish is heated through.`;
 }
 
 export const text = {
   da: {
     eatAt: 'Spisetid',
     people: 'Antal personer',
-    peopleHint: 'Stegetider og mængder skaleres efter antal personer.',
+    peopleHint: 'Vejledende stegetider og mængder skaleres efter antal personer.',
     basics: 'Hvornår spiser I?',
     catalog: 'Vælg menuen',
     catalogHint: 'Kryds de retter af, I skal have.',
@@ -65,6 +62,9 @@ export const text = {
     noGuests: 'Ingen gæster endnu. Værten laver det hele.',
     schedule: 'Tidsplan',
     scheduleEmpty: 'Vælg retter eller tilføj en egen ret, så kommer tidsplanen her.',
+    foodSafety: 'Vejledende tidsplan, ikke en fødevaresikkerhedsvurdering. Ved varme retter: Kontrollér madens faktiske temperatur, og sørg for, at den er gennemvarm. Hold maden ordentligt varm, eller køl den hurtigt ned og opbevar den koldt indtil grundig genopvarmning. Lad ikke tilberedt mad stå ved stuetemperatur i ventetiden.',
+    foodSafetyLink: 'Fødevarestyrelsens råd om god køkkenhygiejne',
+    ovenConflict: 'Ovnkonflikt: Mindst én ret mangler ovntid til genopvarmning. Tilpas planen, før du bruger den.',
     dayBefore: 'dagen før',
     daysBefore: (n: number) => (n === 1 ? 'dagen før' : `${n} dage før`),
     errTooMany: 'Der kan højst være 100. Fjern en, før du tilføjer flere.',
@@ -72,8 +72,8 @@ export const text = {
       prep: 'Forbered',
       cook: 'Tilbered',
       rest: 'Hviler',
-      reheat: 'Genopvarm',
-      hold: 'holdes varm under folie',
+      reheat: 'Planlagt genopvarmning af',
+      hold: 'ventetid (afklar sikker opbevaring)',
     } satisfies Record<TaskKind, string>,
     inOven: (t: number) => `i ovnen ved ${t} °C`,
     host: 'Værten',
@@ -94,7 +94,7 @@ export const text = {
   en: {
     eatAt: 'Dinner time',
     people: 'Number of people',
-    peopleHint: 'Roasting times and amounts scale with the number of people.',
+    peopleHint: 'Estimated roasting times and amounts scale with the number of people.',
     basics: 'When are you eating?',
     catalog: 'Choose the menu',
     catalogHint: 'Tick the dishes you are having.',
@@ -133,6 +133,9 @@ export const text = {
     noGuests: 'No guests yet. The host does everything.',
     schedule: 'Schedule',
     scheduleEmpty: 'Choose dishes or add your own, and the schedule appears here.',
+    foodSafety: 'Estimated schedule, not a food safety assessment. For hot dishes, check the actual food temperature and make sure the food is heated through. Keep it properly hot, or cool it quickly and keep it refrigerated until thorough reheating. Do not leave cooked food at room temperature during the wait.',
+    foodSafetyLink: 'Danish food authority’s kitchen hygiene guidance (in Danish)',
+    ovenConflict: 'Oven conflict: At least one dish has no oven slot for reheating. Adjust the plan before using it.',
     dayBefore: 'the day before',
     daysBefore: (n: number) => (n === 1 ? 'the day before' : `${n} days before`),
     errTooMany: 'There can be at most 100. Remove one before adding more.',
@@ -140,8 +143,8 @@ export const text = {
       prep: 'Prepare',
       cook: 'Cook',
       rest: 'Rest',
-      reheat: 'Reheat',
-      hold: 'is kept warm under foil',
+      reheat: 'Planned reheating of',
+      hold: 'waiting time (plan safe storage)',
     } satisfies Record<TaskKind, string>,
     inOven: (t: number) => `in the oven at ${t} °C`,
     host: 'Host',

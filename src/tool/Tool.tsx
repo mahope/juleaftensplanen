@@ -9,6 +9,7 @@ import {
   DISHES,
   MAX_MIN,
   MAX_NAME,
+  MAX_WAIT_MIN,
   buildPlan,
   createCustomDish,
   formatTime,
@@ -478,6 +479,17 @@ function Schedule({
 
       <div data-print-area="">
         <h2 className="print-only hidden text-2xl font-semibold">{s.schedule}</h2>
+        {tasks.length > 0 ? (
+          <aside data-testid="foedevaresikkerhed" className="mb-4 rounded-md border border-line p-3 text-sm text-ink">
+            {moves.some((m) => m.waitMin > MAX_WAIT_MIN && !m.reheat) ? (
+              <p data-testid="ovnkonflikt" className="mb-2 font-semibold" role="alert">{s.ovenConflict}</p>
+            ) : null}
+            <p>{s.foodSafety}</p>
+            <a className="mt-1 inline-block underline underline-offset-2" href="https://www.foedevarestyrelsen.dk/kost-og-foedevarer/alt-om-mad/god-koekkenhygiejne/fem-raad-til-god-koekkenhygiejne">
+              {s.foodSafetyLink}
+            </a>
+          </aside>
+        ) : null}
         <div data-testid="tidsplan">
           {tasks.length === 0 ? (
             <p className="text-muted">{s.scheduleEmpty}</p>
