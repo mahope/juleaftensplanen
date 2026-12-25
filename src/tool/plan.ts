@@ -10,12 +10,11 @@ export interface Guest {
 }
 
 /**
- * reheat: genopvarmning i ovnen lige før servering. hold: en færdig ret holdes varm under folie, til den skal
- * serveres (eller genopvarmes).
+ * reheat: foreslået genopvarmningsslot. hold: synlig ventetid, hvor sikker opbevaring skal planlægges separat.
  */
 export type TaskKind = 'prep' | 'cook' | 'rest' | 'reheat' | 'hold';
 
-/** Passive trin (hvile og varmholdelse) har ingen ansvarlig. */
+/** Passive trin (hvile og ventetid) har ingen ansvarlig. */
 export function isPassive(kind: TaskKind): boolean {
   return kind === 'rest' || kind === 'hold';
 }
@@ -42,9 +41,9 @@ export interface Move {
   blockers: { name: string; tempC: number }[];
   otherTempC: number;
   tempC: number;
-  /** Hvornår retten er helt færdig (tilberedning og hvile), før den skal serveres. */
+  /** Planlagt afslutning af tilberedning og hvile før servering. */
   doneMin: number;
-  /** Minutter fra retten er færdig, til der skal spises. */
+  /** Planlagte minutter fra afslutningen af tilberedning og hvile til spisetid. */
   waitMin: number;
   /** Genopvarmning i ovnen lige før servering. null, hvis ventetiden er kort, eller ovnen ikke er fri. */
   reheat: { startMin: number; endMin: number } | null;
@@ -58,9 +57,9 @@ export interface Plan {
 export const MAX_MIN = 600;
 export const MAX_NAME = 80;
 export const DEFAULT_BASE_PEOPLE = 6;
-/** Længste tid, en færdig ret må vente før servering, uden at den genopvarmes eller holdes varm som eget trin. */
+/** Tærskel for ekstra plantrin, ikke en grænse for sikker opbevaring. */
 export const MAX_WAIT_MIN = 45;
-/** Genopvarmning i ovnen varer så længe (dog aldrig længere end retten selv er i ovnen). */
+/** Foreslået længde for ovnslot, ikke en målt genopvarmningstid. */
 export const REHEAT_MIN = 15;
 
 export function parseTime(hhmm: string): number {
@@ -155,18 +154,15 @@ function clock(min: number): string {
   return `${formatTime(min)} ${n === 1 ? 'dagen før' : `${n} dage før`}`;
 }
 
-/** Hvad der sker med en flyttet ret, når den er færdig: den holdes varm og genopvarmes, hvis ovnen er fri. */
+/** Beskriv den beregnede ventetid og et eventuelt ovnslot uden at garantere madens temperatur. */
 export function holdReason(m: Pick<Move, 'dishName' | 'doneMin' | 'waitMin' | 'reheat' | 'tempC'>): string {
   const eat = m.doneMin + m.waitMin;
-  const done = `${m.dishName} er færdig kl. ${clock(m.doneMin)} og holdes varm under folie`;
-  if (m.waitMin <= MAX_WAIT_MIN) return `${done} til kl. ${clock(eat)}.`;
-  if (!m.reheat) return `${done} til kl. ${clock(eat)}. Ovnen er optaget, så den kan ikke varmes op igen før spisning.`;
+  const done = `${m.dishName}: tilberedning og hvile slutter ifølge planen kl. ${clock(m.doneMin)}, ${m.waitMin} min før spisetid kl. ${clock(eat)}.`;
+  const storage = 'Sikker opbevaring i ventetiden skal planlægges separat.';
+  if (m.waitMin <= MAX_WAIT_MIN) return `${done} ${storage}`;
+  if (!m.reheat) return `${done} Advarsel: Ingen ledig ovntid til genopvarmning. Tilpas planen, før du bruger den. ${storage}`;
   const min = m.reheat.endMin - m.reheat.startMin;
-  const tail =
-    m.reheat.endMin === eat
-      ? `, så den er varm kl. ${clock(eat)}`
-      : ` og holdes derefter varm under folie til kl. ${clock(eat)}`;
-  return `${done}. Den får ${min} min ved ${m.tempC} °C fra ${clock(m.reheat.startMin)}${tail}.`;
+  return `${done} ${storage} Foreslået ovntid til genopvarmning: ${min} min ved ${m.tempC} °C, kl. ${clock(m.reheat.startMin)}–${clock(m.reheat.endMin)}. Tiden garanterer ikke, at retten er gennemvarm.`;
 }
 
 interface OvenBlock {
@@ -240,8 +236,8 @@ export function buildPlan(input: { dishes: Dish[]; eatAtMin: number; guests?: Gu
     if (blocker) moved.push({ p, blocker, blockers });
   }
 
-  // En flyttet ret står færdig længe før spisning. Venter den mere end MAX_WAIT_MIN, holdes den varm under folie og
-  // varmes op i ovnen lige før servering, så længe ovnen er fri ved dens temperatur. Ellers holdes den bare varm.
+  // En flyttet ret har ventetid før spisning. Ved mere end MAX_WAIT_MIN vises ventetiden og et muligt
+  // genopvarmningsslot; et manglende slot markeres som en uløst konflikt i teksten.
   const blocks: OvenBlock[] = placed.map((q) => ({
     startMin: q.cookStart,
     endMin: q.cookEnd,

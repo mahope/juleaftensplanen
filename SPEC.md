@@ -126,33 +126,28 @@ Derfor gælder altid: `cookEnd <= eatAtMin - restMin` for hver ret, så ingen re
 
 ### 1.3a Ventetid og genopvarmning
 
-En flyttet ret er færdig længe før spisetid. En plan, hvor den bare står og køler af, kan ikke serveres efter. For hver flyttet ret beregnes:
+En flyttet ret kan efter tidsplanen være færdig længe før spisetid. Værktøjet synliggør ventetiden og mulige ovnslots, ikke om maden er gennemvarm eller forsvarligt opbevaret.
 
 ```
-doneMin = cookEnd + restMin      // retten er helt færdig
-waitMin = eatAtMin - doneMin     // så længe står den færdig, før der skal spises
+doneMin = cookEnd + restMin      // planlagt afslutning af tilberedning og hvile
+waitMin = eatAtMin - doneMin     // planlagt ventetid før spisning
 ```
 
-Konstanter i `plan.ts`: `MAX_WAIT_MIN = 45` og `REHEAT_MIN = 15`.
+Konstanter i `plan.ts`: `MAX_WAIT_MIN = 45` og `REHEAT_MIN = 15`. Det er planlægningsstandarder, ikke målte eller sikkerhedsmæssige grænser.
 
-- **`waitMin <= MAX_WAIT_MIN`:** ingen ekstra trin. Retten hviler og holdes varm under folie. `Move.reason` slutter med: `"{ret} er færdig kl. {doneMin} og holdes varm under folie til kl. {eatAtMin}."`
-- **`waitMin > MAX_WAIT_MIN`:** retten holdes varm under folie som et passivt `hold`-trin fra `doneMin`, og den får en genopvarmning, hvis ovnen er fri:
+- **`waitMin <= MAX_WAIT_MIN`:** ingen ekstra trin; `Move.reason` viser den beregnede afslutning, ventetid og behovet for at planlægge sikker opbevaring separat.
+- **`waitMin > MAX_WAIT_MIN`:** et passivt `hold`-trin viser ventetiden, og et muligt `reheat`-slot findes, hvis ovnen er fri:
   - `reheat` varer `min(REHEAT_MIN, cookMin)` minutter ved rettens egen temperatur og optager ovnen på linje med `cook`.
-  - Den lægges så sent som muligt: den slutter senest `eatAtMin`, starter ikke før `doneMin` og slutter ikke mere end `MAX_WAIT_MIN` før `eatAtMin` (en genopvarmning flere timer før servering hjælper ikke).
-  - Ovnen må ikke bruges ved en anden temperatur samtidig, hverken af en `cook` eller af en anden `reheat`. Samme temperatur må gerne overlappe.
+  - Det lægges så sent som muligt: slutter senest `eatAtMin`, starter ikke før `doneMin` og slutter ikke mere end `MAX_WAIT_MIN` før `eatAtMin`.
+  - Ovnen må ikke bruges ved en anden temperatur samtidig, hverken af `cook` eller `reheat`. Samme temperatur må gerne overlappe.
   - Flere flyttede retter behandles i den rækkefølge, de blev flyttet, og hver tager den seneste ledige plads.
-  - `hold` varer fra `doneMin` til genopvarmningens start. Findes der ingen ledig plads, får retten ingen `reheat` (`Move.reheat` er `null`), og `hold` varer til `eatAtMin`. Teksten siger det ærligt: `"... Ovnen er optaget, så den kan ikke varmes op igen før spisning."`
-  - Med genopvarmning slutter `Move.reason` med: `"{ret} er færdig kl. {doneMin} og holdes varm under folie. Den får {n} min ved {temp} °C fra {start}, så den er varm kl. {eatAtMin}."`
-- Dermed gælder altid: ingen ret står mere end `MAX_WAIT_MIN` færdig før spisetid uden et `reheat`- eller `hold`-trin, og ovnen bruges aldrig ved to temperaturer samtidig (heller ikke af `reheat`).
-- `hold` er passivt og har ingen ansvarlig, som `rest`. `reheat` er ovnarbejde og fordeles efter 1.4 som `cook`. Hverken `rest` eller `hold` kommer i kalenderfilen (T1-2); `reheat` gør.
+  - `hold` varer fra `doneMin` til genopvarmningsslottets start, eller til spisetid hvis der ikke findes et slot. Et manglende slot er en uløst konflikt: forklaringen advarer og beder brugeren tilpasse planen før brug. `hold` er ikke en anvisning om at lade mad stå eller holde den varm under folie.
+  - Med et slot viser forklaringen den foreslåede længde, ovntemperatur og klokkeslæt samt at tiden ikke garanterer gennemvarmning.
+- Ventetid over tærsklen fremgår som et `reheat`- eller `hold`-trin. Ovnen bruges aldrig ved to temperaturer samtidig.
+- `hold` er passivt og har ingen ansvarlig, som `rest`. `reheat` er ovnarbejde og fordeles efter 1.4 som `cook`. Hverken `rest` eller `hold` kommer i kalenderfilen (T1-2); `reheat` gør, som et planlagt slot.
+- Dansk, engelsk og print tydeliggør at tidsplanen er vejledende, at brugeren skal kontrollere faktisk temperatur og planlægge sikker opbevaring, og henviser til [Fødevarestyrelsens råd for private hjem](https://www.foedevarestyrelsen.dk/kost-og-foedevarer/alt-om-mad/god-koekkenhygiejne/fem-raad-til-god-koekkenhygiejne).
 
-**Valg og begrundelse.** Tre løsninger blev vejet:
-
-1. *Genopvarm den flyttede ret lige før servering.* Valgt som grundløsning, fordi den er den eneste, der gør retten varm ved spisetid i alle tilfælde, også når ovnen er fuld af andre retter ved andre temperaturer, og fordi den følger den eksisterende regel om, at ovnen aldrig bruges ved to temperaturer samtidig: genopvarmningen skal selv finde en ledig plads.
-2. *Flyt hellere den ret, der tåler at vente.* Valgt som tilføjelse, men kun som den regel, der kan afgøres ud fra data. Retten med længst hviletid flyttes allerede først (den har tidligst ideel `cookEnd`). Ved lighed (and og flæskesteg hviler begge 20 min) bliver nu den korteste ret stående i ovnen. Den samlede ovntid er den samme, men den flyttede ret venter mindre: i fundet fra 14/12 flyttes anden (færdig 16:30, venter 90 min) i stedet for flæskestegen (færdig 15:30, venter 150 min), og flæskestegen med den sprøde svær skal ikke vente under folie. Værktøjet kender ikke rettens egenskaber, så der er ikke et felt for, hvad en ret tåler.
-3. *Begræns ventetiden.* Grænsen `MAX_WAIT_MIN` udløser punkt 1. En ret må vente op til 45 min uden eget trin (en almindelig hviletid er 20 til 30 min). Længere ventetid giver et tydeligt `hold`-trin i planen, en genopvarmning og en tekst med klokkeslæt. Kan retten ikke genopvarmes, står ventetiden i planen og i teksten, så brugeren selv kan vurdere den.
-
-Tallene 45 og 15 min er vores egne standardværdier, ikke målt. Værktøjet vurderer ikke fødevaresikkerhed eller kvalitet ved lange ventetider, kun at de er synlige i planen.
+**Valg og begrundelse.** Ved lighed (and og flæskesteg hviler begge 20 min) bliver den korteste ret stående i ovnen. Den samlede ovntid er den samme, men den flyttede ret venter mindre. I fundet fra 14/12 flyttes anden (planlagt færdig 16:30, venter 90 min) i stedet for flæskestegen (15:30, venter 150 min). Algoritmen måler ikke madens temperatur eller vurderer hvilken ret, der kan tåle ventetiden. Manglende ovntid er ikke løst ved at tilføje et passivt ventetrin.
 
 ### 1.4 Fordeling til gæster
 
@@ -225,15 +220,15 @@ Standardsproget er dansk. Etiketterne nedenfor er de danske. Engelsk følger spr
 - **And** to retter ved samme temperatur må overlappe uden at blive flyttet
 - **And** den flyttede Ret B venter kun 30 min og får derfor hverken `hold` eller `reheat` (se T0-8)
 
-### T0-8: Flyttede retter er varme ved spisetid
+### T0-8: Flyttede retter får synlig ventetid og muligt ovnslot
 Tilføjet 16/12-2026 efter fundet 14/12: med and, flæskesteg, brunede kartofler og risalamande kl. 18:00 blev flæskestegen færdig 15:30 og stod kold i 2,5 time. Reglen står i 1.3a. Testene ligger i `tests/unit/genopvarmning.test.ts` og `tests/e2e/genopvarmning.spec.ts`.
 - **Given** and, flæskesteg, brunede kartofler og risalamande, og spisetiden er 18:00
 - **When** planen laves
 - **Then** bliver flæskestegen i ovnen 16:10–17:40 og hviler til 18:00, mens anden flyttes til 13:40–16:10 og hviler til 16:30
-- **And** anden holdes varm under folie 16:30–17:45 (`hold`) og får 15 min ved 160 °C 17:45–18:00 (`reheat`)
-- **And** forklaringen nævner, at anden er færdig 16:30, holdes varm under folie og får 15 min ved 160 °C fra 17:45, så den er varm kl. 18:00 (dansk og engelsk)
-- **And** ingen ret står mere end 45 min færdig før spisetid uden et `reheat`- eller `hold`-trin, og ovnen er aldrig booket til to temperaturer samtidig, heller ikke af `reheat`
-- **And** er ovnen optaget helt frem til spisning, får retten kun `hold` til spisetid, og forklaringen siger, at den ikke kan genopvarmes i ovnen
+- **And** anden har ventetid 16:30–17:45 (`hold`) og et foreslået slot på 15 min ved 160 °C 17:45–18:00 (`reheat`)
+- **And** forklaringen nævner planlagt afslutning 16:30, 90 min før spisetid, og det foreslåede slot. Den siger, at tiden ikke garanterer gennemvarmning (dansk og engelsk)
+- **And** ventetid over 45 min er synlig med et `reheat`- eller `hold`-trin, og ovnen er aldrig booket til to temperaturer samtidig, heller ikke af `reheat`
+- **And** er ovnen optaget helt frem til spisning, vises ventetid samt en tydelig advarsel om manglende slot, også på print. Med and, flæskesteg, kalkun og flødekartofler kl. 18 skal kalkunens 280 minutters ventetid markeres som uløst konflikt
 
 ### T0-5: Gæster med ankomsttid
 - **Given** en gæst "Mormor", der kommer 15:00, og en gæst "Onkel", der kommer 19:00, og en spisetid kl. 18:00
