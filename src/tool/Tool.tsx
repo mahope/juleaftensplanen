@@ -22,7 +22,7 @@ import {
   type Task,
 } from './plan';
 import { DEFAULT_STATE, MAX_ITEMS, guestKey, loadState, saveState, type AppState } from './storage';
-import { text, type Text } from './text';
+import { taskNote, taskTitle, text, type Text } from './text';
 import './tool.css';
 
 const browserStorage = (): Storage | undefined => {
@@ -70,13 +70,7 @@ function timeLabel(min: number, s: Text): string {
   return d > 0 ? `${formatTime(min)} (${s.daysBefore(d)})` : formatTime(min);
 }
 
-function taskTitle(t: Task, s: Text): string {
-  if (t.kind === 'hold') return `${t.dishName} ${s.kind.hold}`;
-  if ((t.kind === 'cook' || t.kind === 'reheat') && t.ovenTempC !== null) {
-    return `${s.kind[t.kind]} ${t.dishName} ${s.inOven(t.ovenTempC)}`;
-  }
-  return `${s.kind[t.kind]} ${t.dishName}`;
-}
+const SAFETY_URL = 'https://www.foedevarestyrelsen.dk/kost-og-foedevarer/alt-om-mad/god-koekkenhygiejne/fem-raad-til-god-koekkenhygiejne';
 
 export function Tool() {
   const { lang } = useLang();
@@ -437,11 +431,14 @@ function Schedule({
   eatAtMin: number;
 }) {
   const [kitchen, setKitchen] = useState(false);
+  const waiting = moves.filter((m) => m.waitMin > MAX_WAIT_MIN);
+  const noSlot = waiting.filter((m) => !m.reheat);
 
   const downloadIcs = () => {
     const ics = buildIcs(tasks, {
       year: new Date().getFullYear(),
       now: new Date(),
+      description: (t) => taskNote(t, tasks, s),
       summary: (t) => (t.assignee ? `${taskTitle(t, s)} (${t.assignee})` : taskTitle(t, s)),
     });
     const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
@@ -481,13 +478,19 @@ function Schedule({
         <h2 className="print-only hidden text-2xl font-semibold">{s.schedule}</h2>
         {tasks.length > 0 ? (
           <aside data-testid="foedevaresikkerhed" className="mb-4 rounded-md border border-line p-3 text-sm text-ink">
-            {moves.some((m) => m.waitMin > MAX_WAIT_MIN && !m.reheat) ? (
-              <p data-testid="ovnkonflikt" className="mb-2 font-semibold" role="alert">{s.ovenConflict}</p>
+            {waiting.length > 0 ? (
+              <div data-testid="lang-ventetid" className="mb-2 space-y-2 break-words font-semibold" role="alert">
+                <p>{s.longWait(waiting.map((m) => m.dishName))}</p>
+                {noSlot.length > 0 ? <p data-testid="ovnkonflikt">{s.ovenConflict(noSlot.map((m) => m.dishName))}</p> : null}
+              </div>
             ) : null}
             <p>{s.foodSafety}</p>
-            <a className="mt-1 inline-block underline underline-offset-2" href="https://www.foedevarestyrelsen.dk/kost-og-foedevarer/alt-om-mad/god-koekkenhygiejne/fem-raad-til-god-koekkenhygiejne">
+            <a className="mt-1 inline-block underline underline-offset-2" href={SAFETY_URL}>
               {s.foodSafetyLink}
             </a>
+            <p data-testid="link-adresse" className="print-url hidden">
+              {SAFETY_URL}
+            </p>
           </aside>
         ) : null}
         <div data-testid="tidsplan">
@@ -518,6 +521,7 @@ function Schedule({
                   </span>
                   <span className="min-w-0 break-words">
                     {taskTitle(t, s)}
+                    <Note text={taskNote(t, tasks, s)} className="text-sm text-ink" />
                     <span className="block text-sm text-muted">{isPassive(t.kind) ? '' : (t.assignee ?? s.host)}</span>
                   </span>
                 </li>
@@ -544,6 +548,14 @@ function Schedule({
       </div>
     </Section>
   );
+}
+
+function Note({ text: note, className }: { text: string; className: string }) {
+  return note ? (
+    <span data-testid="raad" className={`block ${className}`}>
+      {note}
+    </span>
+  ) : null;
 }
 
 function nowMinutes(d: Date): number {
@@ -579,6 +591,7 @@ function Kitchen({ s, tasks, eatAtMin }: { s: Text; tasks: Task[]; eatAtMin: num
   const row = (t: Task) => (
     <li key={t.id} className="break-words">
       <span className="tabular-nums">{formatTime(t.startMin)}</span> {taskTitle(t, s)}
+      <Note text={taskNote(t, tasks, s)} className="text-[1.25rem] font-normal text-ink" />
       {!isPassive(t.kind) ? <span className="block text-[1.25rem] text-muted">{t.assignee ?? s.host}</span> : null}
     </li>
   );

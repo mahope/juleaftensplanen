@@ -40,7 +40,7 @@ export interface Task {
   kind: TaskKind;
   startMin: number;
   endMin: number;          // eksklusiv: opgaven fylder [startMin, endMin)
-  ovenTempC: number | null; // kun sat på 'cook'- og 'reheat'-opgaver for ovnretter, ellers null
+  ovenTempC: number | null; // kun sat på 'cook'- og 'reheat'-opgaver for ovnretter, ellers null (se 1.3a om 'reheat')
   assignee: string | null;  // gæstens navn, eller null = værten
 }
 
@@ -133,19 +133,20 @@ doneMin = cookEnd + restMin      // planlagt afslutning af tilberedning og hvile
 waitMin = eatAtMin - doneMin     // planlagt ventetid før spisning
 ```
 
-Konstanter i `plan.ts`: `MAX_WAIT_MIN = 45` og `REHEAT_MIN = 15`. Det er planlægningsstandarder, ikke målte eller sikkerhedsmæssige grænser.
+Konstanter i `plan.ts`: `MAX_WAIT_MIN = 45`, `REHEAT_MIN = 15` og `SHARED_REHEAT_MIN_C = 150`. Det er planlægningsstandarder, ikke målte eller sikkerhedsmæssige grænser. `REHEAT_MIN` er plads, der afsættes i ovnen, og vises aldrig som den tid, genopvarmningen tager.
 
-- **`waitMin <= MAX_WAIT_MIN`:** ingen ekstra trin; `Move.reason` viser den beregnede afslutning, ventetid og behovet for at planlægge sikker opbevaring separat.
+- **`waitMin <= MAX_WAIT_MIN`:** ingen ekstra trin; `Move.reason` viser den beregnede afslutning og ventetid og siger, at maden skal holdes ordentligt varm.
 - **`waitMin > MAX_WAIT_MIN`:** et passivt `hold`-trin viser ventetiden, og et muligt `reheat`-slot findes, hvis ovnen er fri:
-  - `reheat` varer `min(REHEAT_MIN, cookMin)` minutter ved rettens egen temperatur og optager ovnen på linje med `cook`.
+  - `reheat` varer `min(REHEAT_MIN, cookMin)` minutter og optager ovnen på linje med `cook`. Er rettens temperatur mindst `SHARED_REHEAT_MIN_C`, kan pladsen deles med en ret ved samme temperatur. Er den lavere, skal ovnen være tom, så der kan varmes ved høj varme, og `ovenTempC` er `null`.
   - Det lægges så sent som muligt: slutter senest `eatAtMin`, starter ikke før `doneMin` og slutter ikke mere end `MAX_WAIT_MIN` før `eatAtMin`.
   - Ovnen må ikke bruges ved en anden temperatur samtidig, hverken af `cook` eller `reheat`. Samme temperatur må gerne overlappe.
   - Flere flyttede retter behandles i den rækkefølge, de blev flyttet, og hver tager den seneste ledige plads.
-  - `hold` varer fra `doneMin` til genopvarmningsslottets start, eller til spisetid hvis der ikke findes et slot. Et manglende slot er en uløst konflikt: forklaringen advarer og beder brugeren tilpasse planen før brug. `hold` er ikke en anvisning om at lade mad stå eller holde den varm under folie.
-  - Med et slot viser forklaringen den foreslåede længde, ovntemperatur og klokkeslæt samt at tiden ikke garanterer gennemvarmning.
+  - `hold` varer fra `doneMin` til genopvarmningsslottets start, eller til spisetid hvis der ikke findes et slot. Et manglende slot er en uløst konflikt: forklaringen advarer, og rådet øverst og ved trinnet siger, hvad man kan gøre: vælge retter ved samme temperatur, tage en ret af menuen eller lave retten dagen før og køle den hurtigt ned. `hold` er ikke en anvisning om at lade mad stå eller holde den varm under folie.
+  - Trinnet hedder "Varm retten helt igennem ved høj varme, til den er rygende varm". Hverken trinnet eller forklaringen nævner et minuttal eller en temperatur for genopvarmningen. Trinnet siger, at tidsrummet er plads i ovnen og ikke den tid, det tager.
+- Enhver ret med `waitMin > MAX_WAIT_MIN` giver advarslen "Lang ventetid" øverst, også når der er plads i ovnen. Mangler pladsen, vises desuden "Ovnkonflikt". Rådet står også ved selve trinnet, i køkkenvisningen, på print og i kalenderfilens beskrivelse.
 - Ventetid over tærsklen fremgår som et `reheat`- eller `hold`-trin. Ovnen bruges aldrig ved to temperaturer samtidig.
-- `hold` er passivt og har ingen ansvarlig, som `rest`. `reheat` er ovnarbejde og fordeles efter 1.4 som `cook`. Hverken `rest` eller `hold` kommer i kalenderfilen (T1-2); `reheat` gør, som et planlagt slot.
-- Dansk, engelsk og print tydeliggør at tidsplanen er vejledende, at brugeren skal kontrollere faktisk temperatur og planlægge sikker opbevaring, og henviser til [Fødevarestyrelsens råd for private hjem](https://www.foedevarestyrelsen.dk/kost-og-foedevarer/alt-om-mad/god-koekkenhygiejne/fem-raad-til-god-koekkenhygiejne).
+- `hold` er passivt og har ingen ansvarlig, som `rest`. `reheat` er ovnarbejde og fordeles efter 1.4 som `cook`. `hold` og `reheat` kommer i kalenderfilen (T1-2) med rådet som beskrivelse; `rest` gør ikke.
+- Dansk, engelsk og print tydeliggør at tidsplanen er vejledende, at brugeren skal kontrollere faktisk temperatur og enten holde maden varm eller køle den ned, og henviser til [Fødevarestyrelsens råd for private hjem](https://www.foedevarestyrelsen.dk/kost-og-foedevarer/alt-om-mad/god-koekkenhygiejne/fem-raad-til-god-koekkenhygiejne).
 
 **Valg og begrundelse.** Ved lighed (and og flæskesteg hviler begge 20 min) bliver den korteste ret stående i ovnen. Den samlede ovntid er den samme, men den flyttede ret venter mindre. I fundet fra 14/12 flyttes anden (planlagt færdig 16:30, venter 90 min) i stedet for flæskestegen (15:30, venter 150 min). Algoritmen måler ikke madens temperatur eller vurderer hvilken ret, der kan tåle ventetiden. Manglende ovntid er ikke løst ved at tilføje et passivt ventetrin.
 
@@ -225,8 +226,8 @@ Tilføjet 16/12-2026 efter fundet 14/12: med and, flæskesteg, brunede kartofler
 - **Given** and, flæskesteg, brunede kartofler og risalamande, og spisetiden er 18:00
 - **When** planen laves
 - **Then** bliver flæskestegen i ovnen 16:10–17:40 og hviler til 18:00, mens anden flyttes til 13:40–16:10 og hviler til 16:30
-- **And** anden har ventetid 16:30–17:45 (`hold`) og et foreslået slot på 15 min ved 160 °C 17:45–18:00 (`reheat`)
-- **And** forklaringen nævner planlagt afslutning 16:30, 90 min før spisetid, og det foreslåede slot. Den siger, at tiden ikke garanterer gennemvarmning (dansk og engelsk)
+- **And** anden har ventetid 16:30–17:45 (`hold`) og plads i ovnen 17:45–18:00 (`reheat`)
+- **And** forklaringen nævner planlagt afslutning 16:30, 1 time og 30 min før spisetid, og pladsen i ovnen. Trinnet siger, at retten skal varmes helt igennem, og at tidsrummet ikke er den tid, det tager (dansk og engelsk)
 - **And** ventetid over 45 min er synlig med et `reheat`- eller `hold`-trin, og ovnen er aldrig booket til to temperaturer samtidig, heller ikke af `reheat`
 - **And** er ovnen optaget helt frem til spisning, vises ventetid samt en tydelig advarsel om manglende slot, også på print. Med and, flæskesteg, kalkun og flødekartofler kl. 18 skal kalkunens 280 minutters ventetid markeres som uløst konflikt
 
@@ -260,13 +261,14 @@ Tilføjet 16/12-2026 efter fundet 14/12: med and, flæskesteg, brunede kartofler
 - **When** brugeren trykker `Print`
 - **Then** viser print-CSS'en kun tidsplanen på A4 (`@page { size: A4 }`) uden ramme og formularer
 - **When** brugeren trykker `Hent .ics`
-- **Then** hentes en fil `juleaften.ics` (genereret lokalt som en Blob), med én `VEVENT` pr. `prep`-, `cook`- og `reheat`-opgave den 24. december i år, med `DTSTART` og `DTEND` i lokal tid og `SUMMARY` med rettens navn. Tekst escapes efter RFC 5545 (`,`, `;`, `\` og linjeskift).
+- **Then** hentes en fil `juleaften.ics` (genereret lokalt som en Blob), med én `VEVENT` pr. `prep`-, `cook`-, `hold`- og `reheat`-opgave den 24. december i år, med `DTSTART` og `DTEND` i lokal tid og `SUMMARY` med rettens navn. Har trinnet et råd (fugl, ventetid, genopvarmning, risalamande), står det i `DESCRIPTION`. Tekst escapes efter RFC 5545 (`,`, `;`, `\` og linjeskift).
 
 ### T1-3: Antal personer (flag `scaling`)
 - **Given** Flæskesteg med `cookMin` 90 for `basePeople` 6 og `scalesWithPeople: true`
 - **When** antal personer sættes til 12
 - **Then** bliver tilberedningen `Math.round(90 * Math.sqrt(12 / 6)) = 127` minutter, og planen regnes igen baglæns
 - **And** viste mængder (fx kg kød) ganges med `people / basePeople`
+- **And** en hel fugl (`wholeBird`: and og kalkun) får aldrig kortere tid end `cookMin` eller mindre vægt end grundmængden, heller ikke ved 1-5 personer. Tidsplanen og print viser den vægt, tiden gælder, og at fjerkræ skal være helt gennemstegt
 - **And** retter uden `scalesWithPeople` får uændrede tider
 
 ### T2-1: Påmindelser (flag `notifications`)

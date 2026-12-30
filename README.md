@@ -10,13 +10,13 @@ Bygget af Ship by Morning, en AI-fabrik. Koden er lavet af AI; se `SHIPBYMORNING
 - **Egne retter** med forberedelsestid, tilberedningstid, hviletid og eventuel ovntemperatur (50–300 °C). Ugyldigt input afvises.
 - **Baglæns tidsplan** med klokkeslæt fra spisetidspunktet.
 - **Ovnkonflikter:** to ovnretter må overlappe ved samme temperatur, men ikke ved forskellig. Den ret, der skal flyttes, bliver lagt tidligere, og en tekst forklarer hvad der er flyttet og hvorfor. Er de to retter lige sene, bliver den korteste stående i ovnen, så den flyttede ret venter mindst muligt.
-- **Synlig ventetid og ovnkonflikt:** en flyttet ret med mere end 45 min til spisetid får et ventetrin og et foreslået genopvarmningsslot på op til 15 min, hvis ovnen er fri ved dens temperatur. Mangler ovntid, advarer planen om, at den skal tilpasses. Tiderne er skøn, ikke en garanti for sikker opbevaring eller gennemvarmning. Sikker opbevaring skal planlægges separat. Følg [Fødevarestyrelsens råd](https://www.foedevarestyrelsen.dk/kost-og-foedevarer/alt-om-mad/god-koekkenhygiejne/fem-raad-til-god-koekkenhygiejne). Se `SPEC.md` 1.3a.
+- **Synlig ventetid og ovnkonflikt:** en flyttet ret med mere end 45 min til spisetid får et ventetrin, en advarsel og plads i ovnen til genopvarmning, hvis ovnen er fri. Tidsrummet er kun plads i ovnen: retten skal varmes helt igennem ved høj varme, til den er rygende varm. Mangler pladsen, siger planen, hvad man kan gøre. Tiderne er skøn, ikke en garanti for sikker opbevaring eller gennemvarmning. Følg [Fødevarestyrelsens råd](https://www.foedevarestyrelsen.dk/kost-og-foedevarer/alt-om-mad/god-koekkenhygiejne/fem-raad-til-god-koekkenhygiejne). Se `SPEC.md` 1.3a.
 - **Gæster** med ankomsttid. Opgaver (forberedelse, tilberedning og genopvarmning) går til den, der har færrest, men aldrig til en gæst før ankomst. Værten er der hele dagen. Hvile og ventetid er passive og har ingen ansvarlig.
 - **Tjekliste** over ting, der ofte glemmes (hel mandel, is til risalamanden, batterier, affaldssække m.m.), der kan krydses af.
 - **Lokal lagring:** valg, egne retter, spisetid, gæster, afkrydsninger og antal personer gemmes i `localStorage` (nøgle `juleaftensplanen:v1`) og overlever en genindlæsning. Ødelagte data giver en ren start.
 - **Køkkenvisning** (T1) med "Nu" og "Næste" i stor tekst, opdateret hvert minut.
 - **Print og .ics** (T1): print tidsplanen på A4, eller hent `juleaften.ics` (genereret lokalt) til kalenderen.
-- **Antal personer** (T1): tilberedningstid for steg skaleres med `round(tid × √(personer / basisantal))`, og viste mængder ganges med `personer / basisantal`.
+- **Antal personer** (T1): tilberedningstid for steg skaleres med `round(tid × √(personer / basisantal))`, og viste mængder ganges med `personer / basisantal`. And og kalkun får aldrig kortere tid eller mindre vægt end til 6 personer.
 - Dansk og engelsk, skiftes i rammen.
 
 Påmindelser i browseren (T2, flag `notifications`) er ikke slået til i denne version.
