@@ -6,7 +6,13 @@ Format efter Keep a Changelog.
 
 ### Rettet
 
-- And og kalkun får aldrig kortere tid end grundtiden, heller ikke ved 1-5 personer. Tidsplanen og print viser den vægt, tiden gælder, og at fjerkræ skal være helt gennemstegt.
+- And er sat til 3 timer og 30 min (før 2 timer og 30 min) og kalkun til 3 timer og 25 min (før 3 timer) efter den længste af de almindelige kilder, se `research.md`.
+- Planen regner med én hel fugl til hver 6 personer i stedet for én meget stor.
+- Planen siger, hvordan man ser, at en fugl er færdig: mindst 75 °C i låret og ikke rødt kød inde ved lårbenet.
+- Flæskestegens vægt står i planen, medisterpølse skal være gennemvarm, risengrøden skal hurtigt på køl, og varm mad skal holdes på mindst 65 °C.
+- Rådet ved ventetid og genopvarmning siger, at en hel steg eller fugl, der er kølet ned, ikke kan nå at blive varm igen på den korte tid.
+- En gæst med en ældre gemt plan får besked om, at tiderne kan være ændret, og at en hentet kalenderfil eller udskrift skal hentes igen.
+- And og kalkun får aldrig kortere tid end grundtiden, heller ikke ved 1-5 personer.
 - Genopvarmning har ikke længere et minuttal eller en temperatur. Trinnet siger, at retten skal varmes helt igennem ved høj varme, til den er rygende varm. Tidsrummet er kun plads i ovnen. En ret ved lav temperatur varmes kun op i en tom ovn.
 - Lang ventetid giver altid en advarsel med konkrete råd: øverst, ved trinnet, i køkkenvisningen, på print og i kalenderfilen. Kalenderfilen har nu også ventetiden med.
 - Lange tider skrives som "4 timer og 40 min", linkets adresse står på print, og risalamanden siger, at grøden skal være kogt og kølet ned forinden.

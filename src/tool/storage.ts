@@ -11,6 +11,9 @@ export interface StoredGuest {
   arrival: string; // 'HH:MM'
 }
 
+/** Hæves, når stegetider eller råd rettes, så en gæst med en ældre gemt plan får besked. Planer uden feltet er ældre. */
+export const RULES_VERSION = 2;
+
 export interface AppState {
   selected: string[];
   custom: Dish[];
@@ -18,6 +21,8 @@ export interface AppState {
   guests: StoredGuest[];
   checked: string[];
   people: number;
+  /** Den udgave af reglerne, gæsten har set planen med. */
+  rules: number;
 }
 
 export const DEFAULT_STATE: AppState = {
@@ -27,7 +32,13 @@ export const DEFAULT_STATE: AppState = {
   guests: [],
   checked: [],
   people: 6,
+  rules: RULES_VERSION,
 };
+
+/** En gemt plan med retter fra før de seneste rettelser. */
+export function isOldPlan(s: AppState): boolean {
+  return s.rules < RULES_VERSION && s.selected.length + s.custom.length > 0;
+}
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isStr = (v: unknown): v is string => typeof v === 'string';
@@ -103,6 +114,7 @@ export function parseState(raw: string | null): AppState {
     guests,
     checked: [...new Set(arr(v.checked).filter(isStr))],
     people,
+    rules: typeof v.rules === 'number' && Number.isInteger(v.rules) && v.rules >= 0 ? v.rules : 0,
   };
 }
 

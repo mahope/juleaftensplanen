@@ -1,6 +1,6 @@
 # Research: Juleaftensplanen
 
-Grundlag: kun `/in/research/1.json`. Der er ikke brugt andre kilder.
+Grundlag: `/in/research/1.json`. Stegetider og temperatur for hele fugle er slået op særskilt 30/12-2026, se "Hele fugle".
 
 ## Konklusion
 
@@ -30,6 +30,20 @@ Kilderne har ingen åben licens, så vi kopierer ikke tekst. Tallene bruges kun 
 - **DR Mad**: flæskesteg i ovnen kl. 16 og udskæring ca. kl. 17.50. Tiderne afhænger af spisetid og metode.
 - **hoerup.dk**: langtidsstegning ved 130 °C i ca. 5 timer og grill på sværen til sidst. Det er et godt testtilfælde for en ovnkonflikt (130 °C mod 200 °C og grill).
 - **Wikipedia, Risalamande** (CC BY-SA, vi bruger kun fakta): hakkede mandler, kirsebærsauce og én hel mandel til mandelgaven. Risengrøden laves ofte den 23. december. Det støtter tjeklisten: hel mandel, fløde, is og kirsebærsauce.
+
+## Hele fugle (slået op 30/12-2026)
+
+Tiderne er skøn. Kilderne er uenige, så vi bruger den længste af de almindelige. Ingen af dem er målt af os.
+
+| Fugl | Tid | Regnestykke | Kilder |
+|---|---|---|---|
+| And, højst 3,5 kg, 160 °C | 210 min | 60 min pr. kg × 3,5 kg | [Madens Verden](https://madensverden.dk/stegetid-paa-and-vaegt-tid-ovn/): 3,5 time til 3,5 kg ved 160 °C **varmluft**. Kortere: [proberegner.dk](https://www.proberegner.dk/beregnere/stegetid-and/) 45 min pr. kg ved 160-175 °C (158 min) og [Berghoff](https://www.berghoff.dk/blogs/opskrifter/andesteg) ca. 2 timer og 45 min til 3 kg ved 160 °C i **almindelig ovn**, til sidst 220 °C (55 min pr. kg, 193 min) |
+| Kalkun, højst 4,5 kg, 170 °C | 205 min | 45 min pr. kg × 4,5 kg = 202,5, rundet op | [Madens Verden](https://madensverden.dk/stegetid-paa-kalkun-pr-kilo-ovn/), [Nemlig](https://www.nemlig.com/opskrifter/madleksikon/kalkun) og [Louises Madblog](https://www.louisesmadblog.dk/helstegt-kalkun/): 45 (40-45) min pr. kg ved 160 °C i **almindelig ovn** |
+
+- Vi har ingen kilde til kalkun ved netop 170 °C. 205 min er regnet efter tiden ved 160 °C og er derfor ikke for kort af den grund.
+- **Flere fugle:** én til hver 6 personer og aldrig større end vægten i tabellen. Tiden i planen vokser som før med `√(personer / 6)`, fordi flere fugle i samme ovn kan tage længere. Det er vores valg; vi har ingen kilde til, hvor meget længere.
+- **Færdig:** 75 °C i den tykkeste del af låret uden at røre benet er vores råd. [SA Health](https://www.sahealth.sa.gov.au/wps/wcm/connect/public+content/sa+health+internet/conditions/food+safety/keeping+your+food+safe/thawing+cooking+cooling+and+reheating+food), sundhedsmyndigheden i South Australia, skriver om hel fugl: "use a probe thermometer by sticking it into the thickest part of the bird. It should be at least 75ºC". [Mattilsynet](https://www.mattilsynet.no/mat-og-drikke/forbrukere/mat-i-sommervarmen) i Norge bruger mindst 75 grader om gennemstegt fjerkræ. Ingen af dem nævner en holdetid ved 75 °C. SA Health skriver "den tykkeste del af fuglen", ikke låret.
+- **Fødevarestyrelsen** nævner ikke 75 °C om fjerkræ, kun om hakkebøf. De skriver, at fjerkræ bør være helt gennemstegt, at man kan se, om en kylling er rød helt inde ved lårbenet, og at mad, der holdes varm, ikke må komme under 65 °C ([varm mad](https://www.foedevarestyrelsen.dk/kost-og-foedevarer/alt-om-mad/god-koekkenhygiejne/fem-raad-til-god-koekkenhygiejne/varm-mad-ordentligt-op)).
 
 ## Følger for designet
 

@@ -20,21 +20,21 @@ const kalender = (plan: Plan, lang: (typeof langs)[number]): string =>
   }).replace(/\r\n /g, '');
 
 describe('hel and og kalkun', () => {
-  for (const [id, min, kg] of [['and', 150, 3.5], ['kalkun', 180, 4.5]] as const) {
+  for (const [id, min, kg] of [['and', 210, 3.5], ['kalkun', 205, 4.5]] as const) {
     it.each([1, 2, 4, 5, 6])(`${id} får aldrig under ${min} min (%i personer), og vægten er den, tiden gælder`, (people) => {
       expect(scaledCookMin(byId(id), people)).toBe(min);
       expect(scaledAmount(byId(id), people)).toBe(kg);
       const cook = buildPlan({ dishes: [byId(id)], eatAtMin: eat, people }).tasks.find((t) => t.kind === 'cook')!;
       expect(cook.endMin - cook.startMin).toBe(min);
-      expect(cook.birdKg).toBe(kg);
-      expect(taskNote(cook, [cook], text.da)).toContain(`ca. ${String(kg).replace('.', ',')} kg`);
+      expect(cook.birds).toEqual({ count: 1, kg, cookMin: min });
+      expect(taskNote(cook, [cook], text.da)).toContain(`højst ${String(kg).replace('.', ',')} kg`);
       expect(taskNote(cook, [cook], text.da)).toContain('helt gennemstegt');
-      expect(taskNote(cook, [cook], text.en)).toContain(`approx. ${kg} kg`);
+      expect(taskNote(cook, [cook], text.en)).toContain(`at most ${kg} kg`);
       expect(taskNote(cook, [cook], text.en)).toContain('cooked all the way through');
     });
   }
   it('flere personer giver stadig længere tid og større vægt', () => {
-    expect(scaledCookMin(byId('and'), 12)).toBe(212);
+    expect(scaledCookMin(byId('and'), 12)).toBe(297);
     expect(scaledAmount(byId('and'), 12)).toBe(7);
   });
   it('flæskesteg skaleres som før, også ned', () => {
@@ -108,10 +108,10 @@ describe('lang ventetid', () => {
   });
   it('lange tider skrives i timer og minutter', () => {
     const m = udenPlads().moves.find((x) => x.dishId === 'kalkun')!;
-    expect(m.waitMin).toBe(280);
-    expect(text.da.moveText(m)).toContain('4 timer og 40 min før spisetid');
-    expect(text.en.moveText(m)).toContain('4 hours 40 min before dinner');
-    expect(text.da.moveText(m)).not.toContain('280');
+    expect(m.waitMin).toBe(340);
+    expect(text.da.moveText(m)).toContain('5 timer og 40 min før spisetid');
+    expect(text.en.moveText(m)).toContain('5 hours 40 min before dinner');
+    expect(text.da.moveText(m)).not.toContain('340');
     expect(text.da.duration(60)).toBe('1 time');
     expect(text.da.duration(120)).toBe('2 timer');
     expect(text.da.duration(45)).toBe('45 min');
@@ -124,7 +124,7 @@ describe('kalenderfilen', () => {
     const plan = udenPlads();
     const ics = kalender(plan, lang);
     const event = ics.split('BEGIN:VEVENT').find((e) => e.includes('kalkun:hold'))!;
-    expect(event).toContain('DTSTART:20261224T132000');
+    expect(event).toContain('DTSTART:20261224T122000');
     expect(event).toContain('DTEND:20261224T180000');
     expect(event).toContain(lang === 'da' ? 'DESCRIPTION:Lad den ikke stå ved stuetemperatur.' : 'DESCRIPTION:Do not leave it at room temperature.');
     const steg = ics.split('BEGIN:VEVENT').find((e) => e.includes('kalkun:cook'))!;
@@ -140,8 +140,8 @@ describe('kalenderfilen', () => {
 describe('risalamande', () => {
   it('siger, at grøden skal være kogt og kølet ned forinden', () => {
     const t = buildPlan({ dishes: [byId('risalamande')], eatAtMin: eat }).tasks[0]!;
-    expect(taskNote(t, [t], text.da)).toContain('Grøden skal være kogt og kølet ned forinden');
-    expect(taskNote(t, [t], text.en)).toContain('The rice pudding must be cooked and cooled beforehand');
+    expect(taskNote(t, [t], text.da)).toContain('Grøden skal være kogt forinden, kølet hurtigt ned og sat på køl');
+    expect(taskNote(t, [t], text.en)).toContain('The rice pudding must be cooked beforehand, cooled quickly and put in the fridge');
   });
 });
 
@@ -155,6 +155,6 @@ describe('gemte planer', () => {
       checked: ['mandel'],
       people: 2,
     };
-    expect(parseState(JSON.stringify(gemt))).toEqual(gemt);
+    expect(parseState(JSON.stringify(gemt))).toEqual({ ...gemt, rules: 0 });
   });
 });

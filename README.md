@@ -16,7 +16,7 @@ Bygget af Ship by Morning, en AI-fabrik. Koden er lavet af AI; se `SHIPBYMORNING
 - **Lokal lagring:** valg, egne retter, spisetid, gæster, afkrydsninger og antal personer gemmes i `localStorage` (nøgle `juleaftensplanen:v1`) og overlever en genindlæsning. Ødelagte data giver en ren start.
 - **Køkkenvisning** (T1) med "Nu" og "Næste" i stor tekst, opdateret hvert minut.
 - **Print og .ics** (T1): print tidsplanen på A4, eller hent `juleaften.ics` (genereret lokalt) til kalenderen.
-- **Antal personer** (T1): tilberedningstid for steg skaleres med `round(tid × √(personer / basisantal))`, og viste mængder ganges med `personer / basisantal`. And og kalkun får aldrig kortere tid eller mindre vægt end til 6 personer.
+- **Antal personer** (T1): tilberedningstid for steg skaleres med `round(tid × √(personer / basisantal))`, og viste mængder ganges med `personer / basisantal`. And og kalkun regnes som hele fugle, én til hver 6 personer; kilder til tiderne står i `research.md`.
 - Dansk og engelsk, skiftes i rammen.
 
 Påmindelser i browseren (T2, flag `notifications`) er ikke slået til i denne version.
