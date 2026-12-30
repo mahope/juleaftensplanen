@@ -55,9 +55,9 @@ describe('hele fugle: én til hver 6 personer', () => {
   it.each([2, 6, 12])('tegnet på, at fuglen er færdig, står ved trinnet til %i personer', (people) => {
     for (const id of ['and', 'kalkun']) {
       const da = raad(id, people, 'da').note;
-      for (const s of ['Mål i den tykkeste del af låret uden at røre benet; der skal være mindst 75 °C.', 'Tjek også helt inde ved lårbenet.', 'Er kødet rødt, eller er der under 75 °C, skal fuglen have længere tid.', 'helt gennemstegt']) expect(da).toContain(s);
+      for (const s of ['Mål i den tykkeste del af låret uden at røre benet; der skal være mindst 75 °C.', 'Tjek også helt inde ved lårbenet.', 'Er kødet rødt eller lyserødt dér, eller er der under 75 °C, skal fuglen have længere tid.', 'helt gennemstegt']) expect(da).toContain(s);
       const en = raad(id, people, 'en').note;
-      for (const s of ['Measure in the thickest part of the thigh without touching the bone; it must be at least 75 °C.', 'Also check right in by the thigh bone.', 'If the meat is red, or it is below 75 °C, the bird needs more time.']) expect(en).toContain(s);
+      for (const s of ['Measure in the thickest part of the thigh without touching the bone; it must be at least 75 °C.', 'Also check right in by the thigh bone.', 'If the meat there is red or pink, or it is below 75 °C, the bird needs more time.']) expect(en).toContain(s);
     }
   });
   it('75 °C tilskrives ikke Fødevarestyrelsen', () => {

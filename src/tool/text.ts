@@ -95,7 +95,7 @@ export const text = {
         b.count === 1
           ? `Tiden er et skøn for en fugl på højst ${kg} kg, så sæt ekstra tid af.`
           : `Regn med ${b.count} fugle på højst ${kg} kg. Tiden gælder én ovn med alle fuglene i: Én fugl er sat til ${duration(b.cookMin)}, og planen sætter ${duration(reservedMin)} af, fordi flere fugle kan tage længere. Det er et skøn, så sæt ekstra tid af. Fuglene skal kunne ligge ved siden af hinanden. Kan de ikke det, er der brug for en ovn mere eller en ret færre.`;
-      return `${time} En fyldt fugl eller en, der ikke er tøet helt op, skal have længere tid. Tjek altid ${b.count === 1 ? 'fuglen' : 'hver fugl'}, før I spiser: Fjerkræ skal være helt gennemstegt. Mål i den tykkeste del af låret uden at røre benet; der skal være mindst 75 °C. Tjek også helt inde ved lårbenet. Er kødet rødt, eller er der under 75 °C, skal fuglen have længere tid.`;
+      return `${time} En fyldt fugl eller en, der ikke er tøet helt op, skal have længere tid. Tjek altid ${b.count === 1 ? 'fuglen' : 'hver fugl'}, før I spiser: Fjerkræ skal være helt gennemstegt. Mål i den tykkeste del af låret uden at røre benet; der skal være mindst 75 °C. Tjek også helt inde ved lårbenet. Er kødet rødt eller lyserødt dér, eller er der under 75 °C, skal fuglen have længere tid.`;
     },
     birdAmount: (b: Birds) => `${b.count > 1 ? `${b.count} × ` : ''}${b.kg.toLocaleString('da-DK')}`,
     oldPlan: 'Tiderne i din gemte plan kan være ændret, fordi vi har rettet stegetider og råd. Se planen igennem. Har du hentet kalenderfilen eller printet planen, så slet den gamle og hent eller print den igen.',
@@ -184,7 +184,7 @@ export const text = {
         b.count === 1
           ? `The time is an estimate for a bird of at most ${kg} kg, so allow extra time.`
           : `Plan for ${b.count} birds of at most ${kg} kg. The time is for one oven with all the birds in it: One bird is set to ${durationEn(b.cookMin)}, and the plan sets aside ${durationEn(reservedMin)} because several birds may take longer. It is an estimate, so allow extra time. The birds must fit side by side. If they do not, you need another oven or one dish less.`;
-      return `${time} A stuffed bird, or one that is not fully thawed, needs more time. Always check ${b.count === 1 ? 'the bird' : 'every bird'} before you eat: Poultry must be cooked all the way through. Measure in the thickest part of the thigh without touching the bone; it must be at least 75 °C. Also check right in by the thigh bone. If the meat is red, or it is below 75 °C, the bird needs more time.`;
+      return `${time} A stuffed bird, or one that is not fully thawed, needs more time. Always check ${b.count === 1 ? 'the bird' : 'every bird'} before you eat: Poultry must be cooked all the way through. Measure in the thickest part of the thigh without touching the bone; it must be at least 75 °C. Also check right in by the thigh bone. If the meat there is red or pink, or it is below 75 °C, the bird needs more time.`;
     },
     birdAmount: (b: Birds) => `${b.count > 1 ? `${b.count} × ` : ''}${b.kg.toLocaleString('en-GB')}`,
     oldPlan: 'The times in your saved plan may have changed because we have corrected roasting times and advice. Check the plan. If you have downloaded the calendar file or printed the plan, delete the old one and download or print it again.',
