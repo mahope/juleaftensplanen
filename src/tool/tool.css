@@ -33,6 +33,12 @@
     margin-bottom: 8mm;
   }
 
+  /* Adressen skal kunne læses på papir. */
+  [data-print-area] .print-url {
+    display: block !important;
+    overflow-wrap: anywhere;
+  }
+
   [data-print-area] li {
     break-inside: avoid;
   }

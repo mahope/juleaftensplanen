@@ -10,13 +10,13 @@ Built by Ship by Morning, an AI factory. The code was written by AI; see `SHIPBY
 - **Custom dishes** with prep time, cooking time, resting time and an optional oven temperature (50–300 °C). Invalid input is rejected.
 - **Backwards schedule** with clock times, counted back from the time you eat.
 - **Oven conflicts:** two oven dishes may overlap at the same temperature, but not at different ones. The dish that has to move is scheduled earlier, and a text explains what was moved and why. If the two dishes would finish at the same time, the shorter one keeps its place in the oven, so the moved dish waits as little as possible.
-- **Visible waiting times and oven conflicts:** if a moved dish is scheduled to finish more than 45 min before dinner, the schedule shows a wait and a suggested reheating slot of up to 15 min if the oven is free at its temperature. If no slot is available, a warning asks you to adjust the plan. These are estimates, not a guarantee of safe storage or thorough reheating. Plan safe storage separately. Follow the [Danish food authority’s household guidance (in Danish)](https://www.foedevarestyrelsen.dk/kost-og-foedevarer/alt-om-mad/god-koekkenhygiejne/fem-raad-til-god-koekkenhygiejne). See `SPEC.md` 1.3a.
+- **Visible waiting times and oven conflicts:** if a moved dish is scheduled to finish more than 45 min before dinner, the schedule shows a wait, a warning and space in the oven for reheating if the oven is free. The slot is only space in the oven: heat the dish all the way through on high heat until it is steaming hot. If there is no space, the plan says what you can do. These are estimates, not a guarantee of safe storage or thorough reheating. Follow the [Danish food authority’s household guidance (in Danish)](https://www.foedevarestyrelsen.dk/kost-og-foedevarer/alt-om-mad/god-koekkenhygiejne/fem-raad-til-god-koekkenhygiejne). See `SPEC.md` 1.3a.
 - **Guests** with arrival times. Prep, cook and reheat tasks go to whoever has the fewest so far, never to a guest before they arrive. The host is present all day. Resting and waiting are passive and have no assignee.
 - **Checklist** of commonly forgotten things (a whole almond, ice cream for the risalamande, batteries, bin bags and more), which can be ticked off.
 - **Local storage:** selections, custom dishes, eating time, guests, ticks and number of people are kept in `localStorage` (key `juleaftensplanen:v1`) and survive a reload. Corrupt data results in a clean start.
 - **Kitchen view** (T1) with "Now" and "Next" in large text, updated every minute.
 - **Print and .ics** (T1): print the schedule on A4, or download `juleaften.ics` (generated locally) for your calendar.
-- **Number of people** (T1): cooking time for roasts scales as `round(time × √(people / base))`, and displayed amounts are multiplied by `people / base`.
+- **Number of people** (T1): cooking time for roasts scales as `round(time × √(people / base))`, and displayed amounts are multiplied by `people / base`. Duck and turkey never get less time or weight than for 6 people.
 
 Browser reminders (T2, flag `notifications`) are not enabled in this version.
 

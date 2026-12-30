@@ -28,6 +28,8 @@ export interface Task {
   endMin: number;
   ovenTempC: number | null;
   assignee: string | null;
+  /** Kun på tilberedning af en hel fugl: den vægt i kg, tiden gælder. */
+  birdKg?: number;
 }
 
 export interface Move {
@@ -59,8 +61,13 @@ export const MAX_NAME = 80;
 export const DEFAULT_BASE_PEOPLE = 6;
 /** Tærskel for ekstra plantrin, ikke en grænse for sikker opbevaring. */
 export const MAX_WAIT_MIN = 45;
-/** Foreslået længde for ovnslot, ikke en målt genopvarmningstid. */
+/** Plads, der afsættes i ovnen til genopvarmning. Ikke den tid, det tager, og må ikke vises som en varighed. */
 export const REHEAT_MIN = 15;
+/**
+ * Under denne ovntemperatur deler en genopvarmning aldrig ovnen med en anden ret, for så kan der ikke skrues op.
+ * Det er et valg i planen, ikke en grænse fra en myndighed.
+ */
+export const SHARED_REHEAT_MIN_C = 150;
 
 export function parseTime(hhmm: string): number {
   const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim());
@@ -117,15 +124,27 @@ export function createCustomDish(input: {
 export function scaledCookMin(d: Dish, people: number | undefined): number {
   if (!d.scalesWithPeople || people === undefined || !(people > 0)) return d.cookMin;
   const base = d.basePeople ?? DEFAULT_BASE_PEOPLE;
-  return Math.round(d.cookMin * Math.sqrt(people / base));
+  const scaled = Math.round(d.cookMin * Math.sqrt(people / base));
+  // En hel fugl bliver ikke mindre, fordi der er få gæster.
+  return d.wholeBird ? Math.max(d.cookMin, scaled) : scaled;
 }
 
 /** T1-3: vist mængde skaleret med people / basePeople. */
 export function scaledAmount(d: Dish, people: number | undefined): number | null {
   if (!d.amount) return null;
   const base = d.basePeople ?? DEFAULT_BASE_PEOPLE;
-  const factor = people !== undefined && people > 0 ? people / base : 1;
+  const wanted = people !== undefined && people > 0 ? people / base : 1;
+  const factor = d.wholeBird ? Math.max(1, wanted) : wanted;
   return Math.round(d.amount.value * factor * 10) / 10;
+}
+
+/** '4 timer og 40 min' */
+export function duration(min: number): string {
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  if (h === 0) return `${m} min`;
+  const hours = h === 1 ? '1 time' : `${h} timer`;
+  return m === 0 ? hours : `${hours} og ${m} min`;
 }
 
 /** 'A, B og C' */
@@ -144,7 +163,7 @@ export function moveReason(
     blockers.map((b) => `${b.name} ved ${b.tempC} °C`),
     'og',
   );
-  return `${dish} er flyttet ${shiftMin} min tidligere, fordi ovnen bruges til ${others}. ${dish} skal bruge ${temp} °C.`;
+  return `${dish} er flyttet ${duration(shiftMin)} tidligere, fordi ovnen bruges til ${others}. ${dish} skal bruge ${temp} °C.`;
 }
 
 /** Klokkeslæt i en forklaringstekst. Dagen før nævnes, så 23:30 ikke forveksles med aftenen. */
@@ -154,30 +173,41 @@ function clock(min: number): string {
   return `${formatTime(min)} ${n === 1 ? 'dagen før' : `${n} dage før`}`;
 }
 
+/** Faste råd på dansk. De engelske står i text.ts og skal sige det samme. */
+export const ADVICE = {
+  heat: 'Varm retten helt igennem ved høj varme, til den er rygende varm',
+  hold: 'Hold den ordentligt varm, eller køl den hurtigt ned',
+  notOut: 'Lad den ikke stå ved stuetemperatur.',
+  slot: 'Tidsrummet er plads i ovnen, ikke den tid, det tager. Det kan tage længere.',
+  noRoom: 'Der er ikke plads i ovnen til at varme maden igen.',
+  options:
+    'Vælg retter, der kan stå i ovnen ved samme temperatur, tag en ret af menuen, eller lav en ret dagen før, og køl den hurtigt ned. Kølet mad skal varmes helt igennem ved høj varme, til den er rygende varm, før I spiser.',
+};
+
 /** Beskriv den beregnede ventetid og et eventuelt ovnslot uden at garantere madens temperatur. */
-export function holdReason(m: Pick<Move, 'dishName' | 'doneMin' | 'waitMin' | 'reheat' | 'tempC'>): string {
+export function holdReason(m: Pick<Move, 'dishName' | 'doneMin' | 'waitMin' | 'reheat'>): string {
   const eat = m.doneMin + m.waitMin;
-  const done = `${m.dishName}: tilberedning og hvile slutter ifølge planen kl. ${clock(m.doneMin)}, ${m.waitMin} min før spisetid kl. ${clock(eat)}.`;
-  const storage = 'Sikker opbevaring i ventetiden skal planlægges separat.';
-  if (m.waitMin <= MAX_WAIT_MIN) return `${done} ${storage}`;
-  if (!m.reheat) return `${done} Advarsel: Ingen ledig ovntid til genopvarmning. Tilpas planen, før du bruger den. ${storage}`;
-  const min = m.reheat.endMin - m.reheat.startMin;
-  return `${done} ${storage} Foreslået ovntid til genopvarmning: ${min} min ved ${m.tempC} °C, kl. ${clock(m.reheat.startMin)}–${clock(m.reheat.endMin)}. Tiden garanterer ikke, at retten er gennemvarm.`;
+  const done = `${m.dishName}: tilberedning og hvile slutter ifølge planen kl. ${clock(m.doneMin)}, ${duration(m.waitMin)} før spisetid kl. ${clock(eat)}.`;
+  if (m.waitMin <= MAX_WAIT_MIN) return `${done} Hold maden ordentligt varm, til I spiser.`;
+  if (!m.reheat) return `${done} Advarsel: ${ADVICE.noRoom} Følg rådet ved ventetiden i tidsplanen.`;
+  return `${done} Der er plads i ovnen til at varme maden igen kl. ${clock(m.reheat.startMin)}–${clock(m.reheat.endMin)}. Følg rådene i tidsplanen.`;
 }
 
 interface OvenBlock {
   startMin: number;
   endMin: number;
-  tempC: number;
+  /** null: temperaturen er ikke fastlagt, så ovnen kan ikke deles. */
+  tempC: number | null;
 }
 
 /**
  * Seneste ledige plads til en genopvarmning, der slutter senest ved spisetid, ikke starter før retten er færdig
- * og ikke slutter mere end MAX_WAIT_MIN før spisetid. Ovnen må ikke bruges ved en anden temperatur samtidig.
+ * og ikke slutter mere end MAX_WAIT_MIN før spisetid. Ovnen må ikke bruges ved en anden temperatur samtidig,
+ * og tempC null kræver en tom ovn.
  */
 function findReheatSlot(
   blocks: OvenBlock[],
-  tempC: number,
+  tempC: number | null,
   lenMin: number,
   doneMin: number,
   eatAtMin: number,
@@ -185,7 +215,7 @@ function findReheatSlot(
   const earliest = Math.max(doneMin, eatAtMin - MAX_WAIT_MIN - lenMin);
   for (let startMin = eatAtMin - lenMin; startMin >= earliest; startMin--) {
     const endMin = startMin + lenMin;
-    if (blocks.every((b) => b.tempC === tempC || endMin <= b.startMin || b.endMin <= startMin)) {
+    if (blocks.every((b) => (tempC !== null && b.tempC === tempC) || endMin <= b.startMin || b.endMin <= startMin)) {
       return { startMin, endMin };
     }
   }
@@ -250,11 +280,13 @@ export function buildPlan(input: { dishes: Dish[]; eatAtMin: number; guests?: Gu
     const temp = p.dish.ovenTempC as number;
     const doneMin = p.cookEnd + p.dish.restMin;
     const waitMin = eatAtMin - doneMin;
+    // Ved lav temperatur skal ovnen være tom, så der kan varmes op ved høj varme.
+    const reheatTemp = temp >= SHARED_REHEAT_MIN_C ? temp : null;
     const reheat =
-      waitMin > MAX_WAIT_MIN ? findReheatSlot(blocks, temp, Math.min(REHEAT_MIN, p.cookMin), doneMin, eatAtMin) : null;
-    if (reheat) blocks.push({ ...reheat, tempC: temp });
+      waitMin > MAX_WAIT_MIN ? findReheatSlot(blocks, reheatTemp, Math.min(REHEAT_MIN, p.cookMin), doneMin, eatAtMin) : null;
+    if (reheat) blocks.push({ ...reheat, tempC: reheatTemp });
     const named = blockers.map((b) => ({ name: b.dish.name, tempC: b.dish.ovenTempC as number }));
-    const wait = { dishName: p.dish.name, doneMin, waitMin, reheat, tempC: temp };
+    const wait = { dishName: p.dish.name, doneMin, waitMin, reheat };
     const move: Move = {
       dishId: p.dish.id,
       dishName: p.dish.name,
@@ -276,12 +308,13 @@ export function buildPlan(input: { dishes: Dish[]; eatAtMin: number; guests?: Gu
   for (const p of items) {
     const { dish } = p;
     const base = { dishId: dish.id, dishName: dish.name, assignee: null };
+    const birdKg = dish.wholeBird ? scaledAmount(dish, input.people) : null;
     const prepStart = p.cookStart - dish.prepMin;
     if (dish.prepMin > 0) {
       tasks.push({ ...base, id: `${dish.id}:prep`, kind: 'prep', startMin: prepStart, endMin: p.cookStart, ovenTempC: null });
     }
     if (p.cookMin > 0) {
-      tasks.push({ ...base, id: `${dish.id}:cook`, kind: 'cook', startMin: p.cookStart, endMin: p.cookEnd, ovenTempC: dish.ovenTempC });
+      tasks.push({ ...base, id: `${dish.id}:cook`, kind: 'cook', startMin: p.cookStart, endMin: p.cookEnd, ovenTempC: dish.ovenTempC, ...(birdKg !== null ? { birdKg } : {}) });
     }
     if (dish.restMin > 0) {
       tasks.push({ ...base, id: `${dish.id}:rest`, kind: 'rest', startMin: p.cookEnd, endMin: p.cookEnd + dish.restMin, ovenTempC: null });
@@ -293,7 +326,7 @@ export function buildPlan(input: { dishes: Dish[]; eatAtMin: number; guests?: Gu
         tasks.push({ ...base, id: `${dish.id}:hold`, kind: 'hold', startMin: move.doneMin, endMin: holdEnd, ovenTempC: null });
       }
       if (move.reheat) {
-        tasks.push({ ...base, id: `${dish.id}:reheat`, kind: 'reheat', ...move.reheat, ovenTempC: dish.ovenTempC });
+        tasks.push({ ...base, id: `${dish.id}:reheat`, kind: 'reheat', ...move.reheat, ovenTempC: (dish.ovenTempC as number) >= SHARED_REHEAT_MIN_C ? dish.ovenTempC : null });
       }
     }
   }

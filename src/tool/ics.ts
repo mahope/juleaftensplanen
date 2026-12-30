@@ -1,5 +1,5 @@
 // T1-2: .ics-fil genereret lokalt. Tekst escapes efter RFC 5545.
-import { isPassive, type Task } from './plan';
+import type { Task } from './plan';
 
 export function escapeIcsText(s: string): string {
   return s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r\n|\r|\n/g, '\\n');
@@ -40,12 +40,14 @@ function fold(line: string): string {
 
 export function buildIcs(
   tasks: Task[],
-  opts: { year: number; now: Date; summary: (t: Task) => string },
+  opts: { year: number; now: Date; summary: (t: Task) => string; description?: (t: Task) => string },
 ): string {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ship by Morning//Juleaftensplanen//DA', 'CALSCALE:GREGORIAN'];
   const stamp = utcStamp(opts.now);
   for (const t of tasks) {
-    if (isPassive(t.kind)) continue;
+    // Hvile er kun en pause, men ventetid kræver handling og skal med.
+    if (t.kind === 'rest') continue;
+    const description = opts.description?.(t) ?? '';
     lines.push(
       'BEGIN:VEVENT',
       `UID:${escapeIcsText(t.id)}-${opts.year}@juleaftensplanen`,
@@ -53,6 +55,7 @@ export function buildIcs(
       `DTSTART:${localStamp(opts.year, t.startMin)}`,
       `DTEND:${localStamp(opts.year, t.endMin)}`,
       `SUMMARY:${escapeIcsText(opts.summary(t))}`,
+      ...(description ? [`DESCRIPTION:${escapeIcsText(description)}`] : []),
       'END:VEVENT',
     );
   }

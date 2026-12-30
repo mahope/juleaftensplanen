@@ -111,9 +111,9 @@ describe('menuen fra fundet: and, flæskesteg, brunede kartofler og risalamande 
 
   it('forklaringen på dansk fortæller, hvad der sker med den flyttede ret', () => {
     const move = plan.moves[0]!;
-    expect(move.reason).toContain('And er flyttet 90 min tidligere, fordi ovnen bruges til Flæskesteg ved 200 °C.');
-    expect(move.reason).toContain('And: tilberedning og hvile slutter ifølge planen kl. 16:30, 90 min før spisetid kl. 18:00.');
-    expect(move.reason).toContain('Foreslået ovntid til genopvarmning: 15 min ved 160 °C, kl. 17:45–18:00. Tiden garanterer ikke, at retten er gennemvarm.');
+    expect(move.reason).toContain('And er flyttet 1 time og 30 min tidligere, fordi ovnen bruges til Flæskesteg ved 200 °C.');
+    expect(move.reason).toContain('And: tilberedning og hvile slutter ifølge planen kl. 16:30, 1 time og 30 min før spisetid kl. 18:00.');
+    expect(move.reason).toContain('Der er plads i ovnen til at varme maden igen kl. 17:45–18:00. Følg rådene i tidsplanen.');
     expect(move.waitMin).toBe(90);
     expect(move.reheat).toEqual({ startMin: parseTime('17:45'), endMin: eat });
     expect(text.da.moveText(move)).toBe(move.reason);
@@ -121,29 +121,29 @@ describe('menuen fra fundet: and, flæskesteg, brunede kartofler og risalamande 
 
   it('forklaringen findes også på engelsk', () => {
     const en = text.en.moveText(plan.moves[0]!);
-    expect(en).toContain('And has been moved 90 min earlier because the oven is used for Flæskesteg at 200 °C.');
-    expect(en).toContain('And: cooking and resting are scheduled to finish at 16:30, 90 min before dinner at 18:00.');
-    expect(en).toContain('Suggested oven slot for reheating: 15 min at 160 °C, 17:45–18:00. The time does not guarantee that the dish is heated through.');
+    expect(en).toContain('And has been moved 1 hour 30 min earlier because the oven is used for Flæskesteg at 200 °C.');
+    expect(en).toContain('And: cooking and resting are scheduled to finish at 16:30, 1 hour 30 min before dinner at 18:00.');
+    expect(en).toContain('There is space in the oven to heat the food again at 17:45–18:00. Follow the advice in the schedule.');
   });
 
   it('trinnene har tekster på begge sprog', () => {
     for (const lang of ['da', 'en'] as const) {
-      expect(text[lang].kind.reheat.length).toBeGreaterThan(0);
+      expect(text[lang].advice.heat.length).toBeGreaterThan(0);
       expect(text[lang].kind.hold.length).toBeGreaterThan(0);
     }
   });
 
-  it('genopvarmningsslottet kommer med i kalenderfilen, ventetiden gør ikke', () => {
+  it('genopvarmning og ventetid kommer med i kalenderfilen, hvile gør ikke', () => {
     const ics = buildIcs(plan.tasks, { year: 2026, now: new Date(Date.UTC(2026, 11, 1)), summary: (t) => `${t.kind} ${t.dishName}` });
     expect(ics).toContain('SUMMARY:reheat And');
     expect(ics).toContain('DTSTART:20261224T174500');
-    expect(ics).not.toContain('SUMMARY:hold');
+    expect(ics).toContain('SUMMARY:hold And');
     expect(ics).not.toContain('SUMMARY:rest');
   });
 });
 
 describe('ventetid under grænsen', () => {
-  it('en ret, der venter 30 min, får ingen ekstra plantrin, men opbevaringen skal afklares', () => {
+  it('en ret, der venter 30 min, får ingen ekstra plantrin, men skal holdes varm', () => {
     const a = createCustomDish({ name: 'Ret A', prepMin: 0, cookMin: 60, restMin: 0, ovenTempC: 200 });
     const b = createCustomDish({ name: 'Ret B', prepMin: 0, cookMin: 120, restMin: 30, ovenTempC: 160 });
     const plan = buildPlan({ dishes: [a, b], eatAtMin: parseTime('18:00') });
@@ -153,7 +153,7 @@ describe('ventetid under grænsen', () => {
     expect(move.waitMin).toBe(30);
     expect(move.reheat).toBeNull();
     expect(move.reason).toContain('Ret B er flyttet 30 min tidligere, fordi ovnen bruges til Ret A ved 200 °C.');
-    expect(move.reason).toContain('Ret B: tilberedning og hvile slutter ifølge planen kl. 17:30, 30 min før spisetid kl. 18:00. Sikker opbevaring i ventetiden skal planlægges separat.');
+    expect(move.reason).toContain('Ret B: tilberedning og hvile slutter ifølge planen kl. 17:30, 30 min før spisetid kl. 18:00. Hold maden ordentligt varm, til I spiser.');
   });
 });
 
@@ -174,8 +174,8 @@ describe('ovnen er optaget helt frem til spisning', () => {
     expect(one(plan, steg.id, 'hold').startMin).toBe(doneAt(plan, steg.id));
     const move = plan.moves.find((m) => m.dishId === steg.id)!;
     expect(move.reheat).toBeNull();
-    expect(move.reason).toContain('Advarsel: Ingen ledig ovntid til genopvarmning. Tilpas planen, før du bruger den.');
-    expect(text.en.moveText(move)).toContain('Warning: No available oven time for reheating. Adjust the plan before using it.');
+    expect(move.reason).toContain('Advarsel: Der er ikke plads i ovnen til at varme maden igen. Følg rådet ved ventetiden i tidsplanen.');
+    expect(text.en.moveText(move)).toContain('Warning: There is no space in the oven to heat the food again. Follow the advice at the waiting time in the schedule.');
   });
 
   it('ovnen bruges stadig ikke ved to temperaturer på samme tid', () => {
@@ -296,6 +296,7 @@ describe('stikprøve over tilfældige menuer', () => {
 
   it('genopvarmning ligger efter retten er færdig, slutter højst 45 min før spisning og hører til en flyttet ret', () => {
     let reheats = 0;
+    let lave = 0;
     for (const m of menus) {
       const plan = buildPlan({ dishes: m.dishes, eatAtMin: m.eatAtMin, ...(m.people !== undefined ? { people: m.people } : {}) });
       for (const t of plan.tasks.filter((x) => x.kind === 'reheat')) {
@@ -304,7 +305,14 @@ describe('stikprøve over tilfældige menuer', () => {
         expect(t.startMin).toBeGreaterThanOrEqual(doneAt(plan, t.dishId));
         expect(t.endMin).toBeLessThanOrEqual(m.eatAtMin);
         expect(t.endMin).toBeGreaterThanOrEqual(m.eatAtMin - MAX_WAIT);
-        expect(t.ovenTempC).not.toBeNull();
+        // Ved lav temperatur er ovnen tom, så der kan skrues op, og trinnet har ingen temperatur.
+        const own = m.dishes.find((d) => d.id === t.dishId)!.ovenTempC as number;
+        expect(t.ovenTempC).toBe(own >= 150 ? own : null);
+        if (own < 150) {
+          const samtidig = ovenSteps(plan.tasks).filter((x) => x.dishId !== t.dishId && x.startMin < t.endMin && t.startMin < x.endMin);
+          expect(samtidig).toEqual([]);
+          lave += 1;
+        }
       }
       // Ventetiden hænger sammen: fra færdig til genopvarmning, eller til spisning, når der ikke er plads.
       for (const t of plan.tasks.filter((x) => x.kind === 'hold')) {
@@ -316,6 +324,7 @@ describe('stikprøve over tilfældige menuer', () => {
     }
     // Stikprøven skal faktisk indeholde genopvarmninger, ellers tester den ikke noget.
     expect(reheats).toBeGreaterThan(50);
+    expect(lave).toBeGreaterThan(3);
   });
 
   it('gæster får aldrig opgaver før de er kommet, og passive trin har ingen ansvarlig', () => {
@@ -341,10 +350,10 @@ it('viser 280 minutters ventetid som en uløst konflikt på begge sprog', () => 
   expect(move.waitMin).toBe(280);
   expect(move.reheat).toBeNull();
   expect(span(one(plan, 'kalkun', 'hold'))).toEqual(['13:20', '18:00']);
-  expect(move.reason).toContain('280 min før spisetid kl. 18:00');
-  expect(move.reason).toContain('Tilpas planen, før du bruger den.');
-  expect(text.en.moveText(move)).toContain('280 min before dinner at 18:00');
-  expect(text.en.moveText(move)).toContain('Adjust the plan before using it.');
+  expect(move.reason).toContain('4 timer og 40 min før spisetid kl. 18:00');
+  expect(move.reason).toContain('Der er ikke plads i ovnen til at varme maden igen.');
+  expect(text.en.moveText(move)).toContain('4 hours 40 min before dinner at 18:00');
+  expect(text.en.moveText(move)).toContain('There is no space in the oven to heat the food again.');
   for (const lang of ['da', 'en'] as const) {
     for (const mv of plan.moves) expect(text[lang].moveText(mv)).not.toMatch(/holdes varm under folie|kept warm under foil|så den er varm|so it is hot/i);
     expect(text[lang].kind.hold).not.toMatch(/folie|foil/i);

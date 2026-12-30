@@ -10,14 +10,16 @@ export interface Dish {
   ovenTempC: number | null;
   scalesWithPeople?: boolean;
   basePeople?: number;
+  /** Hel fugl: tiden går aldrig under cookMin, og den viste vægt er den, tiden gælder. */
+  wholeBird?: boolean;
   /** Vist mængde for basePeople (fx kg kød). Skaleres med people / basePeople. */
   amount?: { value: number; unit: string };
 }
 
 export const DISHES: Dish[] = [
-  { id: 'and', name: 'And', prepMin: 30, cookMin: 150, restMin: 20, ovenTempC: 160, scalesWithPeople: true, basePeople: 6, amount: { value: 3.5, unit: 'kg' } },
+  { id: 'and', name: 'And', prepMin: 30, cookMin: 150, restMin: 20, ovenTempC: 160, scalesWithPeople: true, basePeople: 6, amount: { value: 3.5, unit: 'kg' }, wholeBird: true },
   { id: 'flaeskesteg', name: 'Flæskesteg', prepMin: 20, cookMin: 90, restMin: 20, ovenTempC: 200, scalesWithPeople: true, basePeople: 6, amount: { value: 2, unit: 'kg' } },
-  { id: 'kalkun', name: 'Kalkun', prepMin: 30, cookMin: 180, restMin: 30, ovenTempC: 170, scalesWithPeople: true, basePeople: 6, amount: { value: 4.5, unit: 'kg' } },
+  { id: 'kalkun', name: 'Kalkun', prepMin: 30, cookMin: 180, restMin: 30, ovenTempC: 170, scalesWithPeople: true, basePeople: 6, amount: { value: 4.5, unit: 'kg' }, wholeBird: true },
   { id: 'brunede-kartofler', name: 'Brunede kartofler', prepMin: 15, cookMin: 20, restMin: 0, ovenTempC: null },
   { id: 'hvide-kartofler', name: 'Hvide kartofler', prepMin: 15, cookMin: 25, restMin: 0, ovenTempC: null },
   { id: 'hasselbagte-kartofler', name: 'Hasselbagte kartofler', prepMin: 20, cookMin: 50, restMin: 0, ovenTempC: 200 },

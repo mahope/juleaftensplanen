@@ -6,7 +6,11 @@ Format efter Keep a Changelog.
 
 ### Rettet
 
-- En ret, der flyttes tidligere på grund af ovnen, kunne stå færdig i timevis uden at blive varmet op igen. Med and, flæskesteg, brunede kartofler og risalamande kl. 18:00 var flæskestegen færdig 15:30. En flyttet ret, der ville vente mere end 45 min, får synlig ventetid og et foreslået ovnslot på op til 15 min, hvis ovnen er fri ved dens temperatur. Uden slot markeres konflikten tydeligt (T0-8, `SPEC.md` 1.3a).
+- And og kalkun får aldrig kortere tid end grundtiden, heller ikke ved 1-5 personer. Tidsplanen og print viser den vægt, tiden gælder, og at fjerkræ skal være helt gennemstegt.
+- Genopvarmning har ikke længere et minuttal eller en temperatur. Trinnet siger, at retten skal varmes helt igennem ved høj varme, til den er rygende varm. Tidsrummet er kun plads i ovnen. En ret ved lav temperatur varmes kun op i en tom ovn.
+- Lang ventetid giver altid en advarsel med konkrete råd: øverst, ved trinnet, i køkkenvisningen, på print og i kalenderfilen. Kalenderfilen har nu også ventetiden med.
+- Lange tider skrives som "4 timer og 40 min", linkets adresse står på print, og risalamanden siger, at grøden skal være kogt og kølet ned forinden.
+- En ret, der flyttes tidligere på grund af ovnen, kunne stå færdig i timevis uden at blive varmet op igen. Med and, flæskesteg, brunede kartofler og risalamande kl. 18:00 var flæskestegen færdig 15:30. En flyttet ret, der ville vente mere end 45 min, får synlig ventetid og plads i ovnen til genopvarmning, hvis ovnen er fri. Uden plads markeres konflikten tydeligt (T0-8, `SPEC.md` 1.3a).
 - Forklaringsteksten og print viser estimeret ventetid og eventuelt genopvarmningsslot, uden at garantere madens temperatur eller sikkerhed. Begge sprog advarer om manglende ovnslot og henviser til Fødevarestyrelsens råd.
 
 ### Ændret
