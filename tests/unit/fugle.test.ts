@@ -33,8 +33,8 @@ describe('hele fugle: én til hver 6 personer', () => {
     expect(da.min).toBe(min);
     expect(birdsFor(byId(id), people)).toEqual({ count: antal, kg, cookMin: byId(id).cookMin });
     expect(scaledAmount(byId(id), people)).toBe(antal * kg);
-    for (const s of [`højst ${kg.toLocaleString('da-DK')} kg`, 'skøn', 'sæt ekstra tid af', 'fyldt fugl', 'ikke er tøet helt op']) expect(da.note).toContain(s);
-    for (const s of [`at most ${kg.toLocaleString('en-GB')} kg`, 'estimate', 'allow extra time', 'stuffed bird', 'not fully thawed']) expect(en.note).toContain(s);
+    for (const s of [`højst ${kg.toLocaleString('da-DK')} kg`, 'skøn', 'sæt ekstra tid af', 'helt op først.', 'En fyldt fugl skal have længere tid, og fyldet skal også være mindst 75 °C.']) expect(da.note).toContain(s);
+    for (const s of [`at most ${kg.toLocaleString('en-GB')} kg`, 'estimate', 'allow extra time', 'completely first.', 'A stuffed bird needs more time, and the stuffing must also reach at least 75 °C.']) expect(en.note).toContain(s);
     if (antal > 1) {
       for (const s of [`Regn med ${antal} fugle`, 'Tiden gælder én ovn med alle fuglene i', `Én fugl er sat til ${text.da.duration(byId(id).cookMin)}`, `planen sætter ${text.da.duration(min)} af`, 'ved siden af hinanden', 'en ovn mere eller en ret færre', 'Tjek altid hver fugl']) expect(da.note).toContain(s);
       for (const s of [`Plan for ${antal} birds`, 'one oven with all the birds in it', `One bird is set to ${text.en.duration(byId(id).cookMin)}`, `sets aside ${text.en.duration(min)}`, 'side by side', 'another oven or one dish less', 'Always check every bird']) expect(en.note).toContain(s);
