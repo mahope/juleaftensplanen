@@ -101,7 +101,7 @@ describe('menuen fra fundet: and, flæskesteg, brunede kartofler og risalamande 
     expect(move.shiftMin).toBe(90);
     expect(span(one(plan, 'flaeskesteg', 'cook'))).toEqual(['16:10', '17:40']);
     expect(span(one(plan, 'flaeskesteg', 'rest'))).toEqual(['17:40', '18:00']);
-    expect(span(one(plan, 'and', 'cook'))).toEqual(['13:40', '16:10']);
+    expect(span(one(plan, 'and', 'cook'))).toEqual(['12:40', '16:10']);
     expect(span(one(plan, 'and', 'rest'))).toEqual(['16:10', '16:30']);
     expect(span(one(plan, 'and', 'hold'))).toEqual(['16:30', '17:45']);
     expect(span(one(plan, 'and', 'reheat'))).toEqual(['17:45', '18:00']);
@@ -153,7 +153,7 @@ describe('ventetid under grænsen', () => {
     expect(move.waitMin).toBe(30);
     expect(move.reheat).toBeNull();
     expect(move.reason).toContain('Ret B er flyttet 30 min tidligere, fordi ovnen bruges til Ret A ved 200 °C.');
-    expect(move.reason).toContain('Ret B: tilberedning og hvile slutter ifølge planen kl. 17:30, 30 min før spisetid kl. 18:00. Hold maden ordentligt varm, til I spiser.');
+    expect(move.reason).toContain('Ret B: tilberedning og hvile slutter ifølge planen kl. 17:30, 30 min før spisetid kl. 18:00. Hold maden på mindst 65 °C, til I spiser.');
   });
 });
 
@@ -344,15 +344,15 @@ describe('stikprøve over tilfældige menuer', () => {
 });
 
 // Regression for the live four-oven-dish reproduction: a gap is never a food-safety solution.
-it('viser 280 minutters ventetid som en uløst konflikt på begge sprog', () => {
+it('viser 340 minutters ventetid som en uløst konflikt på begge sprog', () => {
   const plan = buildPlan({ dishes: ['and', 'flaeskesteg', 'kalkun', 'floedekartofler'].map(byId), people: 6, eatAtMin: parseTime('18:00') });
   const move = plan.moves.find((m) => m.dishId === 'kalkun')!;
-  expect(move.waitMin).toBe(280);
+  expect(move.waitMin).toBe(340);
   expect(move.reheat).toBeNull();
-  expect(span(one(plan, 'kalkun', 'hold'))).toEqual(['13:20', '18:00']);
-  expect(move.reason).toContain('4 timer og 40 min før spisetid kl. 18:00');
+  expect(span(one(plan, 'kalkun', 'hold'))).toEqual(['12:20', '18:00']);
+  expect(move.reason).toContain('5 timer og 40 min før spisetid kl. 18:00');
   expect(move.reason).toContain('Der er ikke plads i ovnen til at varme maden igen.');
-  expect(text.en.moveText(move)).toContain('4 hours 40 min before dinner at 18:00');
+  expect(text.en.moveText(move)).toContain('5 hours 40 min before dinner at 18:00');
   expect(text.en.moveText(move)).toContain('There is no space in the oven to heat the food again.');
   for (const lang of ['da', 'en'] as const) {
     for (const mv of plan.moves) expect(text[lang].moveText(mv)).not.toMatch(/holdes varm under folie|kept warm under foil|så den er varm|so it is hot/i);

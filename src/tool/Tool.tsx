@@ -10,6 +10,7 @@ import {
   MAX_MIN,
   MAX_NAME,
   MAX_WAIT_MIN,
+  birdsFor,
   buildPlan,
   createCustomDish,
   formatTime,
@@ -21,7 +22,7 @@ import {
   type Dish,
   type Task,
 } from './plan';
-import { DEFAULT_STATE, MAX_ITEMS, guestKey, loadState, saveState, type AppState } from './storage';
+import { DEFAULT_STATE, MAX_ITEMS, RULES_VERSION, guestKey, isOldPlan, loadState, saveState, type AppState } from './storage';
 import { taskNote, taskTitle, text, type Text } from './text';
 import './tool.css';
 
@@ -71,6 +72,8 @@ function timeLabel(min: number, s: Text): string {
 }
 
 const SAFETY_URL = 'https://www.foedevarestyrelsen.dk/kost-og-foedevarer/alt-om-mad/god-koekkenhygiejne/fem-raad-til-god-koekkenhygiejne';
+const BIRD_URL =
+  'https://www.sahealth.sa.gov.au/wps/wcm/connect/public+content/sa+health+internet/conditions/food+safety/keeping+your+food+safe/thawing+cooking+cooling+and+reheating+food';
 
 export function Tool() {
   const { lang } = useLang();
@@ -102,6 +105,14 @@ export function Tool() {
 
   return (
     <div>
+      {isOldPlan(state) ? (
+        <div role="status" data-testid="gammel-plan" className="no-print mb-8 rounded-md border-2 border-ink p-4 text-ink">
+          <p>{s.oldPlan}</p>
+          <button type="button" onClick={() => update((p) => ({ ...p, rules: RULES_VERSION }))} className={`${btnCls} mt-3`}>
+            {s.oldPlanOk}
+          </button>
+        </div>
+      ) : null}
       <Basics s={s} state={state} update={update} />
       <Catalog s={s} state={state} update={update} people={people} />
       <CustomDish s={s} state={state} update={update} />
@@ -180,7 +191,9 @@ function dishInfo(d: Dish, s: Text, people: number | undefined): string {
   if (d.restMin > 0) parts.push(`${s.rest} ${d.restMin} ${s.min}`);
   parts.push(d.ovenTempC === null ? s.noOven : `${d.ovenTempC} °C`);
   const amount = scaledAmount(d, people);
-  if (amount !== null && d.amount) parts.push(`${s.approx} ${amount.toLocaleString(s === text.da ? 'da-DK' : 'en-GB')} ${d.amount.unit}`);
+  const birds = birdsFor(d, people);
+  if (birds && d.amount) parts.push(`${s.approx} ${s.birdAmount(birds)} ${d.amount.unit}`);
+  else if (amount !== null && d.amount) parts.push(`${s.approx} ${amount.toLocaleString(s === text.da ? 'da-DK' : 'en-GB')} ${d.amount.unit}`);
   return parts.join(' · ');
 }
 
@@ -491,6 +504,14 @@ function Schedule({
             <p data-testid="link-adresse" className="print-url hidden">
               {SAFETY_URL}
             </p>
+            {tasks.some((t) => t.birds) ? (
+              <div data-testid="fugl-kilde" className="mt-1">
+                <a className="inline-block underline underline-offset-2" href={BIRD_URL}>
+                  {s.birdLink}
+                </a>
+                <p className="print-url hidden">{BIRD_URL}</p>
+              </div>
+            ) : null}
           </aside>
         ) : null}
         <div data-testid="tidsplan">

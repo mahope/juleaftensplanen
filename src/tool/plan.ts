@@ -28,8 +28,10 @@ export interface Task {
   endMin: number;
   ovenTempC: number | null;
   assignee: string | null;
-  /** Kun på tilberedning af en hel fugl: den vægt i kg, tiden gælder. */
-  birdKg?: number;
+  /** Kun på tilberedning af hele fugle. */
+  birds?: Birds;
+  /** Kun på tilberedning af en steg, der skaleres: den vægt i kg, tiden gælder. */
+  roastKg?: number;
 }
 
 export interface Move {
@@ -129,12 +131,29 @@ export function scaledCookMin(d: Dish, people: number | undefined): number {
   return d.wholeBird ? Math.max(d.cookMin, scaled) : scaled;
 }
 
+export interface Birds {
+  count: number;
+  /** Højeste vægt af hver fugl i kg. */
+  kg: number;
+  /** Skønnet tid for én fugl på den vægt. Planen sætter længere tid af, når der er flere i ovnen. */
+  cookMin: number;
+}
+
+/** Hvor mange hele fugle retten kræver: én pr. basePeople personer, aldrig større end grundvægten. null for andre retter. */
+export function birdsFor(d: Dish, people: number | undefined): Birds | null {
+  if (!d.wholeBird || !d.amount) return null;
+  const base = d.basePeople ?? DEFAULT_BASE_PEOPLE;
+  const count = Math.ceil((people !== undefined && people > 0 ? people : base) / base);
+  return { count, kg: d.amount.value, cookMin: d.cookMin };
+}
+
 /** T1-3: vist mængde skaleret med people / basePeople. */
 export function scaledAmount(d: Dish, people: number | undefined): number | null {
   if (!d.amount) return null;
+  const birds = birdsFor(d, people);
+  if (birds) return birds.count * birds.kg;
   const base = d.basePeople ?? DEFAULT_BASE_PEOPLE;
-  const wanted = people !== undefined && people > 0 ? people / base : 1;
-  const factor = d.wholeBird ? Math.max(1, wanted) : wanted;
+  const factor = people !== undefined && people > 0 ? people / base : 1;
   return Math.round(d.amount.value * factor * 10) / 10;
 }
 
@@ -177,8 +196,9 @@ function clock(min: number): string {
 export const ADVICE = {
   heat: 'Varm retten helt igennem ved høj varme, til den er rygende varm',
   hold: 'Hold den ordentligt varm, eller køl den hurtigt ned',
-  notOut: 'Lad den ikke stå ved stuetemperatur.',
+  notOut: 'Lad den ikke stå ved stuetemperatur. Holdes den varm, skal den være mindst 65 °C hele tiden.',
   slot: 'Tidsrummet er plads i ovnen, ikke den tid, det tager. Det kan tage længere.',
+  noRoast: 'En hel steg eller fugl, der er kølet ned, kan ikke nå at blive varm igen på den korte tid. Hold den varm i stedet.',
   noRoom: 'Der er ikke plads i ovnen til at varme maden igen.',
   options:
     'Vælg retter, der kan stå i ovnen ved samme temperatur, tag en ret af menuen, eller lav en ret dagen før, og køl den hurtigt ned. Kølet mad skal varmes helt igennem ved høj varme, til den er rygende varm, før I spiser.',
@@ -188,7 +208,7 @@ export const ADVICE = {
 export function holdReason(m: Pick<Move, 'dishName' | 'doneMin' | 'waitMin' | 'reheat'>): string {
   const eat = m.doneMin + m.waitMin;
   const done = `${m.dishName}: tilberedning og hvile slutter ifølge planen kl. ${clock(m.doneMin)}, ${duration(m.waitMin)} før spisetid kl. ${clock(eat)}.`;
-  if (m.waitMin <= MAX_WAIT_MIN) return `${done} Hold maden ordentligt varm, til I spiser.`;
+  if (m.waitMin <= MAX_WAIT_MIN) return `${done} Hold maden på mindst 65 °C, til I spiser.`;
   if (!m.reheat) return `${done} Advarsel: ${ADVICE.noRoom} Følg rådet ved ventetiden i tidsplanen.`;
   return `${done} Der er plads i ovnen til at varme maden igen kl. ${clock(m.reheat.startMin)}–${clock(m.reheat.endMin)}. Følg rådene i tidsplanen.`;
 }
@@ -308,13 +328,14 @@ export function buildPlan(input: { dishes: Dish[]; eatAtMin: number; guests?: Gu
   for (const p of items) {
     const { dish } = p;
     const base = { dishId: dish.id, dishName: dish.name, assignee: null };
-    const birdKg = dish.wholeBird ? scaledAmount(dish, input.people) : null;
+    const birds = birdsFor(dish, input.people);
+    const roastKg = !birds && dish.scalesWithPeople ? scaledAmount(dish, input.people) : null;
     const prepStart = p.cookStart - dish.prepMin;
     if (dish.prepMin > 0) {
       tasks.push({ ...base, id: `${dish.id}:prep`, kind: 'prep', startMin: prepStart, endMin: p.cookStart, ovenTempC: null });
     }
     if (p.cookMin > 0) {
-      tasks.push({ ...base, id: `${dish.id}:cook`, kind: 'cook', startMin: p.cookStart, endMin: p.cookEnd, ovenTempC: dish.ovenTempC, ...(birdKg !== null ? { birdKg } : {}) });
+      tasks.push({ ...base, id: `${dish.id}:cook`, kind: 'cook', startMin: p.cookStart, endMin: p.cookEnd, ovenTempC: dish.ovenTempC, ...(birds ? { birds } : {}), ...(roastKg !== null ? { roastKg } : {}) });
     }
     if (dish.restMin > 0) {
       tasks.push({ ...base, id: `${dish.id}:rest`, kind: 'rest', startMin: p.cookEnd, endMin: p.cookEnd + dish.restMin, ovenTempC: null });

@@ -62,7 +62,7 @@ test('forklaringen og trinnene findes også på engelsk', async ({ page }) => {
   await expect(flytning).toContainText('There is space in the oven to heat the food again at 17:45–18:00.');
 });
 
-// Public reproduction: a 4 h 40 min gap is not safe storage. Check screen and printed timetable.
+// Public reproduction: a 5 h 40 min gap is not safe storage. Check screen and printed timetable.
 test('lang ventetid uden ledig ovn: advarsel på dansk, engelsk og print', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => localStorage.clear());
@@ -73,18 +73,19 @@ test('lang ventetid uden ledig ovn: advarsel på dansk, engelsk og print', async
     await page.getByTestId('katalog').getByRole('checkbox', { name: navn, exact: true }).check();
   }
   const hold = trin(page, 'Kalkun', 'hold');
-  const entry = page.getByTestId('flytning').filter({ hasText: /4 timer og 40 min|4 hours 40 min/ });
-  await expect(hold).toHaveAttribute('data-start', '13:20');
+  const entry = page.getByTestId('flytning').filter({ hasText: /5 timer og 40 min|5 hours 40 min/ });
+  await expect(hold).toHaveAttribute('data-start', '12:20');
   await expect(hold).toHaveAttribute('data-end', '18:00');
   await expect(trin(page, 'Kalkun', 'reheat')).toHaveCount(0);
   await expect(entry).toContainText('Advarsel: Der er ikke plads i ovnen til at varme maden igen.');
   await expect(hold).toContainText('tag en ret af menuen, eller lav en ret dagen før, og køl den hurtigt ned');
-  await expect(trin(page, 'Kalkun', 'cook')).toContainText('Tiden gælder en fugl på ca. 4,5 kg.');
+  await expect(trin(page, 'Kalkun', 'cook')).toContainText('Tiden er et skøn for en fugl på højst 4,5 kg');
   await expect(safety).toBeVisible();
   await expect(safety).toContainText('ikke en fødevaresikkerhedsvurdering');
   await expect(safety.getByRole('alert')).toContainText('Ovnkonflikt for Flæskesteg, And og Kalkun');
   const adresse = 'https://www.foedevarestyrelsen.dk/kost-og-foedevarer/alt-om-mad/god-koekkenhygiejne/fem-raad-til-god-koekkenhygiejne';
-  await expect(safety.getByRole('link')).toHaveAttribute('href', adresse);
+  await expect(safety.getByRole('link', { name: 'Fødevarestyrelsens råd' })).toHaveAttribute('href', adresse);
+  await expect(page.getByTestId('fugl-kilde').getByRole('link')).toHaveAttribute('href', /^https:\/\/www\.sahealth\.sa\.gov\.au\//);
   await expect(page.getByTestId('link-adresse')).toBeHidden();
   const printArea = page.locator('[data-print-area]');
   await expect(printArea).not.toContainText('holdes varm under folie');
@@ -101,7 +102,7 @@ test('lang ventetid uden ledig ovn: advarsel på dansk, engelsk og print', async
   await page.getByRole('button', { name: 'English' }).click();
   await expect(hold).toContainText('take a dish off the menu, or make a dish the day before and cool it down quickly');
   await expect(entry).toContainText('Warning: There is no space in the oven to heat the food again.');
-  await expect(trin(page, 'Kalkun', 'cook')).toContainText('The time is for a bird of approx. 4.5 kg.');
+  await expect(trin(page, 'Kalkun', 'cook')).toContainText('The time is an estimate for a bird of at most 4.5 kg');
   await expect(safety).toContainText('not a food safety assessment');
   await expect(safety.getByRole('alert')).toContainText('Oven conflict for Flæskesteg, And and Kalkun');
   await expect(printArea).not.toContainText('kept warm under foil');
@@ -117,10 +118,10 @@ test('to personer får fuglens fulde tid og vægt i plan, katalog og på print',
   const cook = trin(page, 'And', 'cook');
   const [start, slut] = [await cook.getAttribute('data-start'), await cook.getAttribute('data-end')];
   const min = (t: string | null) => Number(t!.slice(0, 2)) * 60 + Number(t!.slice(3));
-  expect(min(slut) - min(start)).toBe(150);
-  await expect(cook).toContainText('Tiden gælder en fugl på ca. 3,5 kg.');
+  expect(min(slut) - min(start)).toBe(210);
+  await expect(cook).toContainText('Tiden er et skøn for en fugl på højst 3,5 kg');
   await expect(cook).toContainText('Fjerkræ skal være helt gennemstegt');
-  await expect(page.getByTestId('katalog').getByTestId('katalog-ret').filter({ hasText: /^And/ })).toContainText('150 min');
+  await expect(page.getByTestId('katalog').getByTestId('katalog-ret').filter({ hasText: /^And/ })).toContainText('210 min');
   await page.emulateMedia({ media: 'print' });
   await expect(cook.getByTestId('raad')).toBeVisible();
 });

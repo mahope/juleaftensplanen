@@ -143,7 +143,7 @@ Konstanter i `plan.ts`: `MAX_WAIT_MIN = 45`, `REHEAT_MIN = 15` og `SHARED_REHEAT
   - Flere flyttede retter behandles i den rækkefølge, de blev flyttet, og hver tager den seneste ledige plads.
   - `hold` varer fra `doneMin` til genopvarmningsslottets start, eller til spisetid hvis der ikke findes et slot. Et manglende slot er en uløst konflikt: forklaringen advarer, og rådet øverst og ved trinnet siger, hvad man kan gøre: vælge retter ved samme temperatur, tage en ret af menuen eller lave retten dagen før og køle den hurtigt ned. `hold` er ikke en anvisning om at lade mad stå eller holde den varm under folie.
   - Trinnet hedder "Varm retten helt igennem ved høj varme, til den er rygende varm". Hverken trinnet eller forklaringen nævner et minuttal eller en temperatur for genopvarmningen. Trinnet siger, at tidsrummet er plads i ovnen og ikke den tid, det tager.
-- Enhver ret med `waitMin > MAX_WAIT_MIN` giver advarslen "Lang ventetid" øverst, også når der er plads i ovnen. Mangler pladsen, vises desuden "Ovnkonflikt". Rådet står også ved selve trinnet, i køkkenvisningen, på print og i kalenderfilens beskrivelse.
+- Enhver ret med `waitMin > MAX_WAIT_MIN` giver advarslen "Lang ventetid" øverst, også når der er plads i ovnen. Mangler pladsen, vises desuden "Ovnkonflikt". Er der plads i ovnen, siger rådet også, at en hel steg eller fugl, der er kølet ned, ikke kan nå at blive varm igen. Rådet står også ved selve trinnet, i køkkenvisningen, på print og i kalenderfilens beskrivelse.
 - Ventetid over tærsklen fremgår som et `reheat`- eller `hold`-trin. Ovnen bruges aldrig ved to temperaturer samtidig.
 - `hold` er passivt og har ingen ansvarlig, som `rest`. `reheat` er ovnarbejde og fordeles efter 1.4 som `cook`. `hold` og `reheat` kommer i kalenderfilen (T1-2) med rådet som beskrivelse; `rest` gør ikke.
 - Dansk, engelsk og print tydeliggør at tidsplanen er vejledende, at brugeren skal kontrollere faktisk temperatur og enten holde maden varm eller køle den ned, og henviser til [Fødevarestyrelsens råd for private hjem](https://www.foedevarestyrelsen.dk/kost-og-foedevarer/alt-om-mad/god-koekkenhygiejne/fem-raad-til-god-koekkenhygiejne).
@@ -225,11 +225,11 @@ Standardsproget er dansk. Etiketterne nedenfor er de danske. Engelsk følger spr
 Tilføjet 16/12-2026 efter fundet 14/12: med and, flæskesteg, brunede kartofler og risalamande kl. 18:00 blev flæskestegen færdig 15:30 og stod kold i 2,5 time. Reglen står i 1.3a. Testene ligger i `tests/unit/genopvarmning.test.ts` og `tests/e2e/genopvarmning.spec.ts`.
 - **Given** and, flæskesteg, brunede kartofler og risalamande, og spisetiden er 18:00
 - **When** planen laves
-- **Then** bliver flæskestegen i ovnen 16:10–17:40 og hviler til 18:00, mens anden flyttes til 13:40–16:10 og hviler til 16:30
+- **Then** bliver flæskestegen i ovnen 16:10–17:40 og hviler til 18:00, mens anden flyttes til 12:40–16:10 og hviler til 16:30
 - **And** anden har ventetid 16:30–17:45 (`hold`) og plads i ovnen 17:45–18:00 (`reheat`)
 - **And** forklaringen nævner planlagt afslutning 16:30, 1 time og 30 min før spisetid, og pladsen i ovnen. Trinnet siger, at retten skal varmes helt igennem, og at tidsrummet ikke er den tid, det tager (dansk og engelsk)
 - **And** ventetid over 45 min er synlig med et `reheat`- eller `hold`-trin, og ovnen er aldrig booket til to temperaturer samtidig, heller ikke af `reheat`
-- **And** er ovnen optaget helt frem til spisning, vises ventetid samt en tydelig advarsel om manglende slot, også på print. Med and, flæskesteg, kalkun og flødekartofler kl. 18 skal kalkunens 280 minutters ventetid markeres som uløst konflikt
+- **And** er ovnen optaget helt frem til spisning, vises ventetid samt en tydelig advarsel om manglende slot, også på print. Med and, flæskesteg, kalkun og flødekartofler kl. 18 skal kalkunens 340 minutters ventetid markeres som uløst konflikt
 
 ### T0-5: Gæster med ankomsttid
 - **Given** en gæst "Mormor", der kommer 15:00, og en gæst "Onkel", der kommer 19:00, og en spisetid kl. 18:00
@@ -268,7 +268,10 @@ Tilføjet 16/12-2026 efter fundet 14/12: med and, flæskesteg, brunede kartofler
 - **When** antal personer sættes til 12
 - **Then** bliver tilberedningen `Math.round(90 * Math.sqrt(12 / 6)) = 127` minutter, og planen regnes igen baglæns
 - **And** viste mængder (fx kg kød) ganges med `people / basePeople`
-- **And** en hel fugl (`wholeBird`: and og kalkun) får aldrig kortere tid end `cookMin` eller mindre vægt end grundmængden, heller ikke ved 1-5 personer. Tidsplanen og print viser den vægt, tiden gælder, og at fjerkræ skal være helt gennemstegt
+- **And** en hel fugl (`wholeBird`: and og kalkun) regnes som én fugl til hver `basePeople` personer (`birdsFor`): 1-6 personer giver 1, 7 og 12 giver 2, 20 giver 4. Hver fugl er højst grundvægten
+- **And** tiden for hele fugle er aldrig under `cookMin` og vokser ellers som `cookMin * sqrt(people / basePeople)`. Teksten siger, at tiden er et skøn for én ovn med alle fuglene i, hvad én fugl er sat til, og hvad man gør, hvis de ikke kan ligge ved siden af hinanden
+- **And** ved hver fugl står, at den altid skal tjekkes: mindst 75 °C i den tykkeste del af låret og ikke rødt kød inde ved lårbenet. Kilder og regnestykker står i `research.md`
+- **And** flæskestegens vægt, medisterpølsens og risengrødens råd står ved trinnet
 - **And** retter uden `scalesWithPeople` får uændrede tider
 
 ### T2-1: Påmindelser (flag `notifications`)

@@ -16,7 +16,7 @@ Built by Ship by Morning, an AI factory. The code was written by AI; see `SHIPBY
 - **Local storage:** selections, custom dishes, eating time, guests, ticks and number of people are kept in `localStorage` (key `juleaftensplanen:v1`) and survive a reload. Corrupt data results in a clean start.
 - **Kitchen view** (T1) with "Now" and "Next" in large text, updated every minute.
 - **Print and .ics** (T1): print the schedule on A4, or download `juleaften.ics` (generated locally) for your calendar.
-- **Number of people** (T1): cooking time for roasts scales as `round(time × √(people / base))`, and displayed amounts are multiplied by `people / base`. Duck and turkey never get less time or weight than for 6 people.
+- **Number of people** (T1): cooking time for roasts scales as `round(time × √(people / base))`, and displayed amounts are multiplied by `people / base`. Duck and turkey are counted as whole birds, one for every 6 people; sources for the times are in `research.md`.
 
 Browser reminders (T2, flag `notifications`) are not enabled in this version.
 
